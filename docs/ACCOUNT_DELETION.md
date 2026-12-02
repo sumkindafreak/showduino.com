@@ -15,7 +15,8 @@ No account is scheduled by this deployment itself.
 
 This removes the live account, not local browser exports, copies other people downloaded,
 provider backups or retained moderation/security records. Do not promise immediate erasure
-of every backup. Retention periods remain to be settled in legal draft #82.
+of every backup. Retained moderation/security records are kept for 90 days (W42 decision,
+2026-12-02).
 
 ## Confirmed founder decisions for #82
 

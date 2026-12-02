@@ -196,6 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
           // container is replaced, so reopening Playback cannot leak a timer.
           window._clearPlaybackInterval?.();
           workspace.innerHTML = html;
+          // W02: run the per-panel DOM wiring that used to live in embedded
+          // <script> blocks (which never executed under innerHTML).
+          panelManager.bindPanel(panelName);
           log(`Loaded panel: ${panelName}`);
 
           // Initialize panel-specific functionality

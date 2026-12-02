@@ -819,6 +819,15 @@
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
     merged.speed = clamp(merged.speed, 1, 100, 50);
+    // W37: clamp the pixel line to the single canonical limit (see
+    // js/showduino-pixel-constants.js) and keep the deprecated count alias
+    // in sync with length so old readers still see it.
+    if (merged.line != null) {
+      var lineMax = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32;
+      var lineMin = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MIN) || 1;
+      merged.line = clamp(merged.line, lineMin, lineMax, 1);
+    }
+    if (merged.length != null) merged.count = merged.length;
     merged.intensity = clamp(merged.intensity, 0, 100, 80);
     merged.randomness = clamp(merged.randomness, 0, 100, 70);
     merged.reverse = Boolean(merged.reverse);

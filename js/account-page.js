@@ -222,7 +222,7 @@
     if(password!==confirm){ setStatus('The two passwords do not match.','error'); return; }
     if(password.length<12){ setStatus('Choose a new password with at least 12 characters.','error'); return; }
     setStatus('Saving your new password…');
-    try { await window.ShowduinoSupabase.updatePassword(password); recoveryMode=false; elements.recoveryForm.reset(); history.replaceState(null,'','account.html'); const user=await window.ShowduinoSupabase.getCurrentUser(); if(user) await showSignedIn(user); else { showSignedOut(); setStatus('Password updated. Sign in with your new password.','success'); } }
+    try { await withCaptcha((token) => window.ShowduinoSupabase.updatePassword(password, token)); recoveryMode=false; elements.recoveryForm.reset(); history.replaceState(null,'','account.html'); const user=await window.ShowduinoSupabase.getCurrentUser(); if(user) await showSignedIn(user); else { showSignedOut(); setStatus('Password updated. Sign in with your new password.','success'); } }
     catch(error){ setStatus(friendlyAuthMessage(error,'Your password could not be updated.'),'error'); }
   }
   async function handleSignOut() {

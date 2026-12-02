@@ -141,8 +141,11 @@
     return data;
   }
 
-  async function updatePassword(password) {
-    const { data, error } = await getClient().auth.updateUser({ password });
+  async function updatePassword(password, captchaToken) {
+    const { data, error } = await getClient().auth.updateUser(
+      { password },
+      captchaToken ? { captchaToken } : undefined
+    );
     if (error) throw error;
     return data;
   }
@@ -241,12 +244,35 @@
   const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
   const AVATAR_TYPES = Object.freeze({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' });
 
+  // W74: File.type comes from the browser and is spoofable. Sniff the actual
+  // bytes: JPEG FF D8 FF, PNG 89 50 4E 47 0D 0A 1A 0A, WebP RIFF....WEBP.
+  const AVATAR_MAGIC = Object.freeze({
+    'image/jpeg': (b) => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF,
+    'image/png': (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
+    'image/webp': (b) => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46
+      && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+  });
+  async function assertAvatarMagicBytes(file) {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const check = AVATAR_MAGIC[file.type];
+    if (!check || !check(head)) throw new Error('That file is not a JPG, PNG or WebP image.');
+  }
+
   function ownedAvatarPath(publicUrl, uid) {
     if (!publicUrl || !uid) return null;
     const prefix = getClient().storage.from(AVATAR_BUCKET).getPublicUrl(uid + '/').data.publicUrl;
     if (!publicUrl.startsWith(prefix)) return null;
     const leaf = publicUrl.slice(prefix.length);
     return /^avatar-[a-f0-9-]+\.(?:jpg|png|webp)$/.test(leaf) ? uid + '/' + leaf : null;
+  }
+
+  // W75: the ONE avatar-URL validator. The UI (profile form) and the service
+  // must both use this — never a second hand-written regex. A URL is valid
+  // only if it is the user's own stored avatar: <storage>/hauntsync-avatars/
+  // <uid>/avatar-<uuid>.(jpg|png|webp). Exposed on the service's public
+  // export object (alongside uploadCreatorAvatar) as isOwnedAvatarUrl.
+  function isOwnedAvatarUrl(publicUrl, uid) {
+    return ownedAvatarPath(publicUrl, uid) !== null;
   }
 
   async function clearOwnedAvatar(publicUrl, uid) {
@@ -260,6 +286,7 @@
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in before uploading a profile photo.');
     if (!file || !Object.hasOwn(AVATAR_TYPES, file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
+    await assertAvatarMagicBytes(file);
     if (!Number.isFinite(file.size) || file.size < 1 || file.size > AVATAR_MAX_BYTES) {
       throw new Error('Profile photos must be 2 MB or smaller.');
     }
@@ -505,7 +532,7 @@
     // W004: the community module (js/cloud/hauntsync-community.js) builds on the same client.
     client: getClient,
     enabled, register, resendConfirmation, signIn, signInWithGoogle, requestPasswordReset, updatePassword, signOut,
-    onAuthChanged, getCurrentUser, getProfile, getCreatorProfile, saveCreatorProfile, uploadCreatorAvatar, removeCreatorAvatar, saveProject, listProjects, loadProject, deleteProject,
+    onAuthChanged, getCurrentUser, getProfile, getCreatorProfile, saveCreatorProfile, uploadCreatorAvatar, removeCreatorAvatar, isOwnedAvatarUrl, saveProject, listProjects, loadProject, deleteProject,
     confirmAge, getAgeConfirmation, requireAgeConfirmed,
     getOwnCreatorPublication, publishCreatorProfile, unpublishCreatorProfile,
     listPublicCreators, getPublicCreator, listPublicCreatorShows,

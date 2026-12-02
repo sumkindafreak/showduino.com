@@ -5,7 +5,6 @@
   const PROJECT_INDEX_KEY = 'showduino_local_projects';
   const PROJECT_DATA_PREFIX = 'showduino_project_';
   const ACTIVE_PROJECT_KEY = 'showduino_active_project_id';
-  const AUTOSAVE_INTERVAL_MS = 1500;
   // W10: revision is bumped on every local persist. A stored revision newer
   // than the in-memory one means another tab saved first — autosave must not
   // clobber it. W14: wipe flag + autosave pause.
@@ -17,6 +16,50 @@
   let pendingCloudOpenHandled = false;
   let lastAutosavePayload = '';
   let autosaveTimer = 0;
+
+  // W32: one settings owner. Theme via body class; ONE autosave timer honouring
+  // the stored interval (milliseconds, matching the Settings panel options
+  // 10000/30000/60000/0). The timer calls autosaveCurrentProject('timer') —
+  // the conflict-aware canonical autosave (W10/W13/W14) — never a second
+  // save path. The app.js snapshot timer follows the same setting through
+  // window._restartAppAutosave; the Timeline 30 s timer was retired (W32).
+  // NOTE: no .theme-* rules exist in css/ yet, so the body class is stored
+  // and set but currently has no visual effect — a theme-CSS follow-up.
+  const ShowduinoSettings = (() => {
+    const KEY = 'showduino_settings';
+    const DEFAULTS = { theme: 'dark', autosave: '30000', snap: '1000', deployTarget: '' };
+    function load() {
+      try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; }
+      catch { return { ...DEFAULTS }; }
+    }
+    function autosaveMs() {
+      const ms = Number(load().autosave);
+      return Number.isFinite(ms) && ms > 0 ? ms : 0;
+    }
+    function snapMs() { return Number(load().snap) || 1000; }
+    function apply(settings) {
+      document.body.classList.remove('theme-dark', 'theme-darker', 'theme-light');
+      document.body.classList.add('theme-' + (settings.theme || 'dark'));
+      // Push the snap to an already-constructed Timeline (timeline.js loads
+      // before this file, so the constructor cannot see the setting yet).
+      if (window.timelineEditor && typeof window.timelineEditor.setSnapMs === 'function') {
+        window.timelineEditor.setSnapMs(Number(settings.snap) || 1000);
+      }
+      restartAutosave(settings);
+    }
+    function restartAutosave(settings) {
+      if (autosaveTimer) { window.clearInterval(autosaveTimer); autosaveTimer = 0; }
+      if (autosavePaused) return; // W10: a paused autosave stays paused until resumed.
+      const ms = settings ? (Number(settings.autosave) || 0) : autosaveMs();
+      if (!ms || ms <= 0) return; // '0' disables autosave
+      autosaveTimer = window.setInterval(() => autosaveCurrentProject('timer'), ms);
+      // The app.js snapshot timer follows the same setting (W32).
+      if (window._restartAppAutosave) window._restartAppAutosave();
+    }
+    return { load, apply, snapMs, autosaveMs, restartAutosave };
+  })();
+  window.ShowduinoSettings = ShowduinoSettings;
+  ShowduinoSettings.apply(ShowduinoSettings.load());
 
   function getState() { return window.state || null; }
 
@@ -333,7 +376,7 @@
 
   function resumeAutosave() {
     autosavePaused = false;
-    if (!autosaveTimer) autosaveTimer = window.setInterval(() => autosaveCurrentProject('timer'), AUTOSAVE_INTERVAL_MS);
+    ShowduinoSettings.restartAutosave();
   }
 
   function autosaveCurrentProject(reason = 'timer') {
@@ -614,8 +657,7 @@
   function handleBeforeUnloadAutosave() { autosaveCurrentProject('beforeunload'); }
 
   function startAutosave() {
-    if (autosaveTimer) window.clearInterval(autosaveTimer);
-    autosaveTimer = window.setInterval(() => autosaveCurrentProject('timer'), AUTOSAVE_INTERVAL_MS);
+    ShowduinoSettings.restartAutosave();
 
     window.addEventListener('pagehide', handlePagehideAutosave);
     window.addEventListener('beforeunload', handleBeforeUnloadAutosave);
@@ -668,6 +710,7 @@
       startAutosave();
       return;
     }
+    migrateLegacyProjectKeysOnce();
     // Restore synchronously before the phone builder's DOMContentLoaded handler
     // runs, so returning to Studio immediately shows the last working show.
     const restored = restoreLastLocalProject();
@@ -682,6 +725,55 @@
 
     initialiseAuth();
     startAutosave();
+  }
+
+
+  // W34: the ONE Ctrl+S handler. Silent save; rename is a separate explicit
+  // action via the show-name control, never a prompt inside Ctrl+S.
+  // The Timeline's own Ctrl+S branch was removed (js/timeline.js) so this
+  // cannot double-save. The input/textarea/select guard mirrors the
+  // Timeline dispatcher: Ctrl+S inside a text field must not hijack typing.
+  if (!window.__showduinoCtrlSInstalled) {
+    window.__showduinoCtrlSInstalled = true;
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || event.target.tagName === 'SELECT')) return;
+        event.preventDefault();
+        saveCurrentProject({ silent: true }).catch((error) => notify(error.message, 'ERR'));
+      }
+    });
+  }
+
+  // W36: one-time migration. The canonical families (showduino_project_<id>,
+  // showduino_local_projects, showduino_active_project_id) are already the
+  // only writers (persistLocal/readProjectIndex, W09/W13) — no second
+  // persistence module was added. This imports any orphan
+  // showduino_project_<id> key never indexed, and removes legacy project_<id>
+  // / showduino_current_project keys left by older builds.
+  function migrateLegacyProjectKeysOnce() {
+    try {
+      if (localStorage.getItem('showduino_migrated_orphans_v1')) return;
+      const index = readProjectIndex();
+      const known = new Set(index.map((item) => String(item.id)));
+      const doomed = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (key.startsWith(PROJECT_DATA_PREFIX)) {
+          const id = key.slice(PROJECT_DATA_PREFIX.length);
+          if (id && !known.has(id)) {
+            let name = 'Untitled Show';
+            try { name = JSON.parse(localStorage.getItem(key)).project?.name || name; } catch (_) {}
+            index.push({ id, name, updatedAt: Date.now() });
+          }
+        } else if (key.startsWith('project_') || key === 'showduino_current_project') {
+          doomed.push(key);
+        }
+      }
+      writeProjectIndex(index);
+      doomed.forEach((key) => { try { localStorage.removeItem(key); } catch (_) {} });
+      localStorage.setItem('showduino_migrated_orphans_v1', '1');
+    } catch (_) {}
   }
 
   window.ShowduinoProjects = Object.freeze({

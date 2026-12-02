@@ -55,7 +55,7 @@ async function mockSupabase(context, mode, log, sharedShow) {
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   const results = [];
-  const pass = (name) => { results.push('PASS  ' + name); };
+  const pass = (name) => { results.push('PASS  ' + name); console.log('PASS  ' + name); };
 
   // ---- 1 & 2: sign in, sign out ----
   {
@@ -162,10 +162,9 @@ async function mockSupabase(context, mode, log, sharedShow) {
   }
 
   await browser.close(); server.close();
-  console.log(results.join('\n'));
   console.log(`PASS: ${results.length} mocked HauntSync workflow checks.`);
 })().catch((e) => {
-  console.error('FAIL', e.message);
+  console.error('FAIL', e.stack || e.message);
   // Surface the reason as a check annotation: job logs are not always reachable.
   if (process.env.GITHUB_ACTIONS) console.log(`::error title=HauntSync mocked workflows::${String(e.message).replace(/\r?\n/g, ' ').slice(0, 900)}`);
   server.close(); process.exit(1);

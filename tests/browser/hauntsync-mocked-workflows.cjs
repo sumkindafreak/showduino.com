@@ -39,7 +39,12 @@ async function mockSupabase(context, mode, log, sharedShow) {
     if (url.pathname === '/auth/v1/token') return json(200, session());
     if (url.pathname === '/auth/v1/user') return json(200, USER);
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' }, body: '' });
-    if (url.pathname === '/rest/v1/profiles') return json(200, one ? { id: USER.id, display_name: 'W002 Tester', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at } : [{ id: USER.id, display_name: 'W002 Tester' }]);
+    // Synthetic fixture for the existing-account login test only. This HTTP
+    // response never reaches the real Supabase database or any actual account.
+    if (url.pathname === '/rest/v1/profiles') {
+      const profile = { id: USER.id, display_name: 'W002 Tester', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at, age_confirmed_at: USER.created_at };
+      return json(200, one ? profile : [profile]);
+    }
     if (url.pathname === '/rest/v1/shared_shows') {
       if (!sharedShow) return json(200, one ? null : []);
       return json(200, one ? sharedShow : [Object.fromEntries(Object.entries(sharedShow).filter(([k]) => k !== 'document'))]);
@@ -55,7 +60,7 @@ async function mockSupabase(context, mode, log, sharedShow) {
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   const results = [];
-  const pass = (name) => { results.push('PASS  ' + name); };
+  const pass = (name) => { results.push('PASS  ' + name); console.log('PASS  ' + name); };
 
   // ---- 1 & 2: sign in, sign out ----
   {
@@ -162,10 +167,9 @@ async function mockSupabase(context, mode, log, sharedShow) {
   }
 
   await browser.close(); server.close();
-  console.log(results.join('\n'));
   console.log(`PASS: ${results.length} mocked HauntSync workflow checks.`);
 })().catch((e) => {
-  console.error('FAIL', e.message);
+  console.error('FAIL', e.stack || e.message);
   // Surface the reason as a check annotation: job logs are not always reachable.
   if (process.env.GITHUB_ACTIONS) console.log(`::error title=HauntSync mocked workflows::${String(e.message).replace(/\r?\n/g, ' ').slice(0, 900)}`);
   server.close(); process.exit(1);

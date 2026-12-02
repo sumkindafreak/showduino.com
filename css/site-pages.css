@@ -1,23 +1,5 @@
-:root {
-  --site-bg: #070a0e;
-  --site-bg-soft: #0b1117;
-  --site-panel: #111820;
-  --site-panel-soft: #17212b;
-  --site-panel-strong: #1d2a35;
-  --site-border: #2a3a47;
-  --site-border-bright: #3d5565;
-  --site-text: #f4f7f8;
-  --site-muted: #9cabb6;
-  --site-accent: #00ffc8;
-  --site-accent-soft: rgba(0, 255, 200, .12);
-  --site-blue: #68d8ff;
-  --site-warning: #ffc857;
-  --site-danger: #ff566c;
-  --site-radius: 14px;
-  --site-radius-small: 9px;
-  --site-shadow: 0 18px 55px rgba(0, 0, 0, .34);
-  --site-max: 1180px;
-}
+/* W53: tokens live in css/site-tokens.css (loaded first). Do not re-define
+   --site-* custom properties here. */
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

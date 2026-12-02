@@ -35,6 +35,12 @@ class TimelineEditor {
     this._dragState = null;
     this._resizeState = null;
     this._markerDragState = null;
+    // W03: re-init guards. init() runs on every Timeline open (app.js calls
+    // timelineEditor.init() each time loadPanel('timeline-editor') runs), so
+    // anything registered here must be idempotent.
+    this._globalKeysBound = false;   // true once the document keydown listener exists
+    this._globalKeyHandler = null;   // stored so it can be removed exactly once
+    this._autosaveIntervalId = null; // stored so re-init can clear the old timer
     this._timelineWidth = 30000;  // default canvas width in ms
     this._trackHeight = 60;
     this._markerTrackHeight = 28;
@@ -59,8 +65,8 @@ class TimelineEditor {
     }
 
     this._render();
-    this._bindGlobalKeys();
-    this._startAutosave();
+    this._bindGlobalKeys(); // W03: no-op on re-init (guard flag inside)
+    this._startAutosave();  // W03: clears any previous interval before starting a new one
     this._log('TimelineEditor ready', 'INFO');
     window.timelineEditor = this;
   }
@@ -1363,17 +1369,42 @@ class TimelineEditor {
 
   /* ── Keyboard shortcuts ──────────────────────────────────────── */
 
+  // W03: ONE document keydown listener for the whole Timeline, installed once.
+  // It dispatches to the core handler, then to the fx-daw and mixer handlers
+  // (registered by js/timeline-fx-daw.js / js/timeline-mixer.js — see edits 5–6),
+  // and stops at the first handler that claims the key. Before this fix there
+  // were three independent document listeners (one per file, plus a fresh copy
+  // of the core one on every Timeline open), so Space/Delete/Ctrl+S fired N times.
   _bindGlobalKeys() {
-    document.addEventListener('keydown', e => {
+    if (this._globalKeysBound) return;
+    this._globalKeyHandler = (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-      if (e.code === 'Space')  { e.preventDefault(); this._playing ? this.pause() : this.play(); }
-      if (e.key === 'Delete' && this._selectedClipId) this._deleteClip(this._selectedClipId);
-      if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); }
-      if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); }
-      if (e.ctrlKey && e.key === 's') { e.preventDefault(); this._saveToLocalStorage(); if (window.saveProject) window.saveProject(); }
-      if (e.ctrlKey && e.key === '+') { e.preventDefault(); this._zoom(1.5); }
-      if (e.ctrlKey && e.key === '-') { e.preventDefault(); this._zoom(1/1.5); }
-    });
+      if (e.target?.matches?.('input, textarea, select')) return;
+      if (this._handleCoreKeys(e)) return;
+      if (typeof window.__timelineFxDawKeys === 'function' && window.__timelineFxDawKeys(e, this)) return;
+      if (typeof window.__timelineMixerKeys === 'function') window.__timelineMixerKeys(e, this);
+    };
+    document.addEventListener('keydown', this._globalKeyHandler);
+    this._globalKeysBound = true;
+  }
+
+  _unbindGlobalKeys() {
+    if (!this._globalKeysBound || !this._globalKeyHandler) return;
+    document.removeEventListener('keydown', this._globalKeyHandler);
+    this._globalKeyHandler = null;
+    this._globalKeysBound = false;
+  }
+
+  // Core Timeline keys. Returns true when the key was handled (dispatcher stops).
+  _handleCoreKeys(e) {
+    if (e.code === 'Space')  { e.preventDefault(); this._playing ? this.pause() : this.play(); return true; }
+    if (e.key === 'Delete' && this._selectedClipId) { this._deleteClip(this._selectedClipId); return true; }
+    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); return true; }
+    if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); return true; }
+    if (e.ctrlKey && e.key === 's') { e.preventDefault(); this._saveToLocalStorage(); if (window.saveProject) window.saveProject(); return true; }
+    if (e.ctrlKey && e.key === '+') { e.preventDefault(); this._zoom(1.5); return true; }
+    if (e.ctrlKey && e.key === '-') { e.preventDefault(); this._zoom(1/1.5); return true; }
+    return false;
   }
 
   /* ── Save / Load ─────────────────────────────────────────────── */
@@ -1385,6 +1416,9 @@ class TimelineEditor {
   }
 
   _startAutosave() {
+    // W09 owns the restore-from-'showduino_current_project' block below: it is
+    // left exactly as-is for the W09 worker (stale show-swap). This edit only
+    // stores the interval id and clears any previous interval first (W03).
     const saved = localStorage.getItem('showduino_current_project');
     if (saved) {
       try {
@@ -1395,7 +1429,8 @@ class TimelineEditor {
         }
       } catch (_) {}
     }
-    setInterval(() => this._autosave(), 30000);
+    if (this._autosaveIntervalId !== null) clearInterval(this._autosaveIntervalId);
+    this._autosaveIntervalId = setInterval(() => this._autosave(), 30000);
   }
 
   _saveToLocalStorage() {

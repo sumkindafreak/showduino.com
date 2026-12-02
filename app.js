@@ -29,7 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const clockElement = document.querySelector('.clock');
   const playButton = document.getElementById('studio-preview-button') || document.querySelector('.transport-controls button:nth-child(1)');
   const stopButton = document.querySelector('.transport-controls button:nth-child(2)');
-  const panicButton = document.getElementById('studio-reset-preview-button') || document.querySelector('.transport-controls .panic');
 
   let animationFrameId;
 
@@ -182,7 +181,6 @@ document.addEventListener('DOMContentLoaded', () => {
               html = panelManager.devices();
           } else if (panelName === 'hauntsync') {
               html = panelManager.hauntsync();
-              setTimeout(() => initHauntSyncPanel(), 100);
           } else if (panelName === 'settings') {
               html = panelManager.settings();
           } else if (panelName === 'help') {
@@ -350,31 +348,32 @@ document.addEventListener('DOMContentLoaded', () => {
       }
   }
 
-  async function panic() {
-      stop();
-      log('PANIC! Emergency stop initiated.', 'ERR');
-      try {
-          // Clear all LEDs
-          await api.clearLEDLine(0);
-          // Stop audio
-          await api.stopAudio();
-          // Turn off all relays
-          await api.setRelay(1, false);
-          await api.setRelay(2, false);
-      } catch (error) {
-          log(`Emergency stop error: ${error.message}`, 'ERR');
-      }
-  }
-
+  // W33: panic() removed with its only caller. #studio-reset-preview-button
+  // ("Reset the browser preview only") was its only wiring, and the button
+  // is now handled solely by js/studio-creator-mode.js (stopPreview — no
+  // hardware commands). There is no genuine hardware PANIC control in
+  // studio.html; the header Preview actions use preview-panic instead
+  // (js/studio-actions.js: editor stop + appStop).
   // Autosave system
+  // W32: the interval follows the Settings panel (showduino_settings,
+  // milliseconds); 0 disables. ShowduinoSettings lives in
+  // js/studio-projects.js, which loads after app.js, so the stored setting
+  // is read directly here and re-armed when settings are applied.
+  // The 20 s timer is NOT deleted: it writes the timestamped autosave_
+  // snapshots the Recovery panel lists — a different job from the canonical
+  // autosave in studio-projects.js. Both now follow the same setting.
   function startAutosave() {
       if (state.autosaveInterval) return;
-      
+
+      const stored = (() => { try { return JSON.parse(localStorage.getItem('showduino_settings')) || {}; } catch (_) { return {}; } })();
+      const ms = Number(stored.autosave);
+      const intervalMs = Number.isFinite(ms) && ms > 0 ? ms : 20000;
+
       state.autosaveInterval = setInterval(() => {
           if (state.project) {
               autosave();
           }
-      }, 20000); // Every 20 seconds
+      }, intervalMs);
       log('Autosave enabled');
   }
 
@@ -384,6 +383,9 @@ document.addEventListener('DOMContentLoaded', () => {
           state.autosaveInterval = null;
       }
   }
+
+  // W32: re-arm the snapshot timer after a settings change.
+  window._restartAppAutosave = () => { stopAutosave(); startAutosave(); };
 
   async function autosave() {
       if (!state.project) return;
@@ -418,15 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
               return;
           }
           
-          // Sync to Firebase if available (but don't block on it)
-          const shouldUseFirebase = window.connectionDetector?.shouldUseFirebase() || false;
-          if (shouldUseFirebase && window.firebaseSync && window.firebaseSync.syncEnabled) {
-              // Sync in background, don't wait for it
-              window.firebaseSync.syncProject(state.project).catch(err => {
-                  // Silently fail for autosave - it's just a backup
-                  console.warn('Autosave cloud sync failed:', err);
-              });
-          }
           
           state.lastAutosave = Date.now();
           // Only log autosave every 5 minutes to reduce noise
@@ -658,176 +651,13 @@ document.addEventListener('DOMContentLoaded', () => {
       updatePlaybackInfo();
   }
 
-  function initHauntSyncPanel() {
-      // Initialize HauntSync panel with auth UI
-      const panel = document.querySelector('.panel-hauntsync');
-      if (!panel) return;
-      
-      // Add auth section if Firebase is available
-      if (window.connectionDetector?.shouldUseFirebase() && window.firebaseAuth) {
-          const authSection = document.createElement('div');
-          authSection.id = 'studio-auth-section';
-          authSection.style.marginBottom = '1rem';
-          panel.insertBefore(authSection, panel.firstChild);
-          
-          updateStudioAuthUI();
-          
-          // Listen for auth changes
-          window.firebaseAuth.onAuthStateChanged(() => {
-              updateStudioAuthUI();
-          });
-      }
-      
-      // Add cloud projects section
-      if (window.firebaseSync && window.firebaseSync.syncEnabled) {
-          loadCloudProjectsForPanel();
-      }
-  }
-
-  function updateStudioAuthUI() {
-      const authSection = document.getElementById('studio-auth-section');
-      if (!authSection) return;
-      
-      const user = window.firebaseAuth?.user || window.FirebaseConfig?.getCurrentUser();
-      
-      if (user) {
-          authSection.innerHTML = `
-              <div style="padding: 1rem; background-color: #333; border-radius: 5px; margin-bottom: 1rem;">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                      <div>
-                          <div style="font-weight: bold; color: var(--accent-color);">${appEsc(user.email || user.displayName)}</div>
-                          <div style="font-size: 0.8rem; color: #aaa;">Signed in to HauntSync</div>
-                      </div>
-                      <button data-sd-click="studio-sign-out" class="btn-secondary">Sign Out</button>
-                  </div>
-              </div>
-          `;
-      } else {
-          authSection.innerHTML = `
-              <div style="padding: 1rem; background-color: #333; border-radius: 5px; margin-bottom: 1rem;">
-                  <h3 style="color: var(--accent-color); margin-top: 0;">HauntSync Cloud Sync</h3>
-                  <p style="color: #aaa; margin-bottom: 1rem;">Sign in to sync your projects to the cloud and access them from any device.</p>
-                  <div style="display: grid; gap: 1rem;">
-                      <input type="email" id="studio-auth-email" placeholder="Email" style="padding: 0.75rem; background-color: #222; border: 1px solid var(--border-color); color: var(--text-color); border-radius: 5px;">
-                      <input type="password" id="studio-auth-password" placeholder="Password" style="padding: 0.75rem; background-color: #222; border: 1px solid var(--border-color); color: var(--text-color); border-radius: 5px;">
-                      <div style="display: flex; gap: 0.5rem;">
-                          <button data-sd-click="studio-sign-in" class="btn-primary" style="flex: 1;">Sign In</button>
-                          <button data-sd-click="studio-sign-up" class="btn-secondary" style="flex: 1;">Sign Up</button>
-                      </div>
-                      <button data-sd-click="studio-sign-in-google" class="btn-secondary" style="width: 100%;">Sign in with Google</button>
-                  </div>
-              </div>
-          `;
-      }
-  }
-
-  async function studioSignIn() {
-      const email = document.getElementById('studio-auth-email')?.value;
-      const password = document.getElementById('studio-auth-password')?.value;
-      
-      if (!email || !password) {
-          log('Please enter email and password', 'WARN');
-          return;
-      }
-      
-      try {
-          await window.firebaseAuth.signIn(email, password);
-          log('Signed in successfully!', 'INFO');
-      } catch (error) {
-          log(`Sign in failed: ${error.message}`, 'ERR');
-      }
-  }
-
-  async function studioSignUp() {
-      const email = document.getElementById('studio-auth-email')?.value;
-      const password = document.getElementById('studio-auth-password')?.value;
-      const username = prompt('Enter a username:');
-      
-      if (!email || !password) {
-          log('Please enter email and password', 'WARN');
-          return;
-      }
-      
-      if (!username) {
-          log('Please enter a username', 'WARN');
-          return;
-      }
-      
-      try {
-          await window.firebaseAuth.signUp(email, password, username);
-          log('Account created successfully!', 'INFO');
-      } catch (error) {
-          log(`Sign up failed: ${error.message}`, 'ERR');
-      }
-  }
-
-  async function studioSignInWithGoogle() {
-      try {
-          await window.firebaseAuth.signInWithGoogle();
-          log('Signed in with Google!', 'INFO');
-      } catch (error) {
-          log(`Google sign in failed: ${error.message}`, 'ERR');
-      }
-  }
-
-  // W5-06: the legacy account panel's buttons run through js/studio-actions.js.
-  window.ShowduinoActions?.register({
-    'studio-sign-in': () => studioSignIn(),
-    'studio-sign-up': () => studioSignUp(),
-    'studio-sign-in-google': () => studioSignInWithGoogle(),
-    'studio-sign-out': () => studioSignOut()
-  });
-
-  async function studioSignOut() {
-      try {
-          await window.firebaseAuth.signOut();
-          log('Signed out successfully', 'INFO');
-      } catch (error) {
-          log(`Sign out failed: ${error.message}`, 'ERR');
-      }
-  }
-
-  async function loadCloudProjectsForPanel() {
-      if (!window.firebaseSync || !window.firebaseSync.syncEnabled) return;
-      
-      try {
-          const projects = await window.firebaseSync.loadProjects();
-          const panel = document.querySelector('.panel-hauntsync');
-          if (!panel) return;
-          
-          let projectsSection = document.getElementById('cloud-projects-section');
-          if (!projectsSection) {
-              projectsSection = document.createElement('div');
-              projectsSection.id = 'cloud-projects-section';
-              projectsSection.style.marginTop = '2rem';
-              panel.appendChild(projectsSection);
-          }
-          
-          if (projects && projects.length > 0) {
-              projectsSection.innerHTML = `
-                  <h3 style="color: var(--accent-color);">Cloud Projects</h3>
-                  <div style="display: grid; gap: 0.5rem; margin-top: 1rem;">
-                      ${projects.map(p => `
-                          <div style="padding: 1rem; background-color: #333; border-radius: 5px; display: flex; justify-content: space-between; align-items: center;">
-                              <div>
-                                  <div style="font-weight: bold;">${appEsc(p.project.name)}</div>
-                                  <div style="font-size: 0.8rem; color: #aaa;">Updated: ${new Date(p.project.updatedAt).toLocaleString()}</div>
-                              </div>
-                              <button data-sd-click="load-cloud-project" data-sd-arg="${appEsc(p.project.id)}" class="btn-primary">Load</button>
-                          </div>
-                      `).join('')}
-                  </div>
-              `;
-          } else {
-              projectsSection.innerHTML = `
-                  <h3 style="color: var(--accent-color);">Cloud Projects</h3>
-                  <p style="color: #aaa;">No projects in cloud. Save a project to sync it.</p>
-              `;
-          }
-      } catch (error) {
-          log(`Error loading cloud projects: ${error.message}`, 'ERR');
-      }
-  }
+  // W51: removed — this injected a second Firebase auth section (sign-in
+  // form + cloud list) into the HauntSync panel, duplicating js/panels.js.
+  // Firebase Auth is retired (W04) and window.firebaseAuth was never defined,
+  // so these paths were dead. Sign-in lives on the Account page (Supabase
+  // Auth); the cloud project list is rendered by js/panels.js via
+  // ShowduinoSupabase. window.loadCloudProject below is kept: it now loads
+  // through window.loadProject ('cloud' -> Supabase).
 
   window.loadCloudProject = async (projectId) => {
       const success = await window.loadProject(projectId, 'cloud');
@@ -910,7 +740,6 @@ document.addEventListener('DOMContentLoaded', () => {
       playButton.addEventListener('click', play);
   }
   stopButton?.addEventListener('click', stop);
-  panicButton?.addEventListener('click', panic);
 
   document.querySelectorAll('.sidebar-nav li[data-panel]').forEach(item => {
       // List navigation works with keyboard, touch and mouse.
@@ -1121,133 +950,65 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   
   // Project save/load
+  // W34: retired — Ctrl+S and all saves go through ShowduinoProjects (W36).
+  // Kept as a delegating shim so old callers do not throw; remove once no
+  // caller references window.saveProject.
   window.saveProject = async () => {
-      if (!state.project) {
-          log('No project to save', 'WARN');
-          return;
+      if (window.ShowduinoProjects && ShowduinoProjects.saveCurrentProject) {
+        return ShowduinoProjects.saveCurrentProject({ silent: true });
       }
-      
-      const name = prompt('Enter project name:', state.project.project.name || 'Untitled Show');
-      if (name) {
-          try {
-              state.project.project.name = name;
-              state.project.project.updatedAt = new Date().toISOString();
-              
-              // Determine save strategy based on connection mode
-              const isAPMode = window.connectionDetector?.isAPMode() || false;
-              const shouldUseFirebase = window.connectionDetector?.shouldUseFirebase() || false;
-              
-              // Always try to save to SD card if connected to SUE
-              try {
-                  await api.saveProject(name + '.shdo', state.project);
-                  log(`Project saved to SD: ${name}.shdo`, 'INFO');
-              } catch (sdError) {
-                  log(`SD card save failed (may be offline): ${sdError.message}`, 'WARN');
-              }
-              
-              // Sync to Firebase if available and not in AP mode
-              if (shouldUseFirebase && window.firebaseSync && window.firebaseSync.syncEnabled) {
-                  try {
-                      const syncResult = await window.firebaseSync.syncProject(state.project);
-                      if (syncResult.success) {
-                          log(`Project synced to cloud: ${name}`, 'INFO');
-                      } else if (syncResult.queued) {
-                          log(`Project queued for cloud sync: ${name}`, 'INFO');
-                      }
-                  } catch (firebaseError) {
-                      log(`Cloud sync failed: ${firebaseError.message}`, 'WARN');
-                      // Still save locally
-                      localStorage.setItem(`project_${state.project.project.id}`, JSON.stringify(state.project));
-                      log(`Project saved to local storage as backup`, 'INFO');
-                  }
-              } else {
-                  // Save to localStorage as backup
-                  localStorage.setItem(`project_${state.project.project.id}`, JSON.stringify(state.project));
-                  if (isAPMode) {
-                      log(`Project saved locally (AP mode - no cloud sync)`, 'INFO');
-                  } else {
-                      log(`Project saved locally (Firebase not available)`, 'INFO');
-                  }
-              }
-              
-              // Update UI
-              const showNameEl = document.querySelector('.show-name');
-              if (showNameEl) {
-                  showNameEl.textContent = name;
-              }
-              
-              log(`Project "${name}" saved successfully`, 'INFO');
-          } catch (error) {
-              log(`Failed to save project: ${error.message}`, 'ERR');
-          }
-      }
+      return null;
   };
-  
+
   // Load project from cloud or local
+  // W36/W51: the cloud path is Supabase (Firebase retired, W04); local reads
+  // the canonical showduino_project_<id> key (W09/W13), never the retired
+  // project_<id> family.
   window.loadProject = async (projectId, source = 'auto') => {
       // source: 'auto', 'cloud', 'local', 'sd'
-      
-      if (source === 'auto') {
-          // Try cloud first if available, then local, then SD
-          const shouldUseFirebase = window.connectionDetector?.shouldUseFirebase() || false;
-          
-          if (shouldUseFirebase && window.firebaseSync) {
-              const cloudProject = await window.firebaseSync.loadProject(projectId);
-              if (cloudProject) {
-                  state.project = cloudProject;
-                  log(`Project loaded from cloud: ${cloudProject.project.name}`, 'INFO');
-                  return true;
-              }
-          }
-          
-          // Try local storage
-          const localProject = localStorage.getItem(`project_${projectId}`);
-          if (localProject) {
-              state.project = JSON.parse(localProject);
-              log(`Project loaded from local storage: ${state.project.project.name}`, 'INFO');
-              return true;
-          }
-          
-          // Try SD card
+      const loadLocal = () => {
           try {
-              const sdProject = await api.loadProject(projectId + '.shdo');
-              if (sdProject) {
-                  state.project = sdProject;
-                  log(`Project loaded from SD: ${sdProject.project.name}`, 'INFO');
-                  return true;
-              }
-          } catch (error) {
-              log(`SD load failed: ${error.message}`, 'WARN');
-          }
-          
-          return false;
-      } else if (source === 'cloud' && window.firebaseSync) {
-          const cloudProject = await window.firebaseSync.loadProject(projectId);
-          if (cloudProject) {
+              const raw = localStorage.getItem(`showduino_project_${projectId}`);
+              if (!raw) return false;
+              state.project = JSON.parse(raw);
+              return true;
+          } catch (_) { return false; }
+      };
+      const loadCloud = async () => {
+          if (!window.ShowduinoSupabase?.enabled()) return false;
+          try {
+              const cloudProject = await window.ShowduinoSupabase.loadProject(projectId);
+              if (!cloudProject) return false;
               state.project = cloudProject;
               return true;
-          }
-      } else if (source === 'local') {
-          const localProject = localStorage.getItem(`project_${projectId}`);
-          if (localProject) {
-              state.project = JSON.parse(localProject);
-              return true;
-          }
-      } else if (source === 'sd') {
+          } catch (_) { return false; }
+      };
+      const loadSd = async () => {
           try {
               const sdProject = await api.loadProject(projectId + '.shdo');
-              if (sdProject) {
-                  state.project = sdProject;
-                  return true;
-              }
+              if (!sdProject) return false;
+              state.project = sdProject;
+              return true;
           } catch (error) {
-              log(`SD load failed: ${error.message}`, 'ERR');
+              log(`SD load failed: ${error.message}`, 'WARN');
+              return false;
           }
+      };
+      if (source === 'auto') {
+          if (await loadCloud()) { log(`Project loaded from cloud: ${state.project.project.name}`, 'INFO'); return true; }
+          if (loadLocal()) { log(`Project loaded from local storage: ${state.project.project.name}`, 'INFO'); return true; }
+          if (await loadSd()) { log(`Project loaded from SD: ${state.project.project.name}`, 'INFO'); return true; }
+          return false;
+      } else if (source === 'cloud') {
+          return loadCloud();
+      } else if (source === 'local') {
+          return loadLocal();
+      } else if (source === 'sd') {
+          return loadSd();
       }
-      
       return false;
   };
-  
+
   // Save button handler
   document.querySelector('.save-icon')?.addEventListener('click', window.saveProject);
   

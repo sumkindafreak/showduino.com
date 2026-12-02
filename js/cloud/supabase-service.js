@@ -102,12 +102,25 @@
   // Google OAuth uses the SAME Supabase user identity and private profile as email login.
   // The browser is sent to Google by Supabase Auth. Credentials stay exclusively in
   // the Google Cloud + Supabase provider settings, never in public website JavaScript.
-  const GOOGLE_RETURN_URL = 'https://show-duino.com/welcome.html';
+  // W39: never hard-code the production return URL. Derive it from the origin
+  // the user is actually on, and refuse origins not on the allowlist. The
+  // return PAGE stays welcome.html (the live post-OAuth landing page); only
+  // the origin is derived — do not change the page without a W01 review.
+  function googleRedirectTo() {
+    const allowlist = (window.SHOWDUINO_CONFIG && window.SHOWDUINO_CONFIG.googleCallback &&
+      window.SHOWDUINO_CONFIG.googleCallback.allowlistOrigins) || ['https://show-duino.com'];
+    const origin = window.location.origin;
+    if (!allowlist.includes(origin)) {
+      console.warn('[supabase-service] origin not on Google callback allowlist:', origin);
+      return allowlist[0] + '/welcome.html';
+    }
+    return origin + '/welcome.html';
+  }
 
   async function signInWithGoogle() {
     const { data, error } = await getClient().auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: GOOGLE_RETURN_URL }
+      options: { redirectTo: googleRedirectTo() }
     });
     if (error) throw error;
     return data;

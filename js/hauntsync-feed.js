@@ -65,7 +65,9 @@
 
   function moderationNotice(item) {
     const label = item.status === 'removed' ? 'Removed by the Showduino team' : 'Hidden by the Showduino team';
-    const note = el('p', 'hs-moderation-notice', label + '. Only you and the team can see this.');
+    // W17 (c): the old copy was false for the image — a direct URL stayed
+    // fetchable until the file itself was removed (now done by W17 (b)).
+    const note = el('p', 'hs-moderation-notice', label + '. Only you and the team can see this post. Its image may still be reachable from a direct link until the file is removed; cached copies may persist.');
     if (item.moderation_reason) note.append(el('span', null, ' Reason: ' + item.moderation_reason));
     return note;
   }

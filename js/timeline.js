@@ -1411,71 +1411,84 @@ class TimelineEditor {
 
   _autosave() {
     if (!this._project()) return;
+    // W09/W13: write through the canonical local path, not the legacy
+    // 'showduino_current_project' snapshot key (which is no longer written
+    // anywhere after this patch; old values are pruned by W13). Quota
+    // failures are reported by ShowduinoProjects.
+    if (window.ShowduinoProjects?.autosaveCurrentProject) {
+      window.ShowduinoProjects.autosaveCurrentProject('timeline');
+      return;
+    }
     this._project().project.updatedAt = new Date().toISOString();
-    localStorage.setItem('showduino_current_project', JSON.stringify(this._project()));
+    try {
+      localStorage.setItem(`showduino_project_${this._project().project.id}`, JSON.stringify(this._project()));
+    } catch (error) {
+      this._log(`Autosave failed: ${error.message}`, 'ERR');
+    }
   }
 
   _startAutosave() {
-    // W09 owns the restore-from-'showduino_current_project' block below: it is
-    // left exactly as-is for the W09 worker (stale show-swap). This edit only
-    // stores the interval id and clears any previous interval first (W03).
-    const saved = localStorage.getItem('showduino_current_project');
-    if (saved) {
-      try {
-        const p = JSON.parse(saved);
-        if (SHDOModel.validate(p)) {
-          this._state.project = SHDOModel.migrate(p);
-          this._log('Restored project from autosave', 'INFO');
-        }
-      } catch (_) {}
-    }
+    // W09: Timeline never restores from 'showduino_current_project' here.
+    // The open show is owned by studio-projects.js (state.project, restored
+    // via showduino_project_<id> + index + active id). Restoring the stale
+    // Timeline snapshot used to silently replace the open show on every
+    // Timeline open, and the 1.5 s autosave then persisted the wrong show.
+    // The interval id is stored so re-init can clear it (W03).
     if (this._autosaveIntervalId !== null) clearInterval(this._autosaveIntervalId);
     this._autosaveIntervalId = setInterval(() => this._autosave(), 30000);
   }
 
   _saveToLocalStorage() {
+    // W09/W13: explicit save goes through the canonical path (index + active
+    // id + quota handling) instead of writing localStorage keys directly.
+    if (window.ShowduinoProjects?.saveCurrentProject) {
+      window.ShowduinoProjects.saveCurrentProject().then(() => {
+        this._log(`Project saved: ${this._project().project.name}`, 'INFO');
+        this._showToast('Project saved ✓');
+      }).catch((error) => {
+        this._log(`Save failed: ${error.message}`, 'ERR');
+        alert(`Could not save: ${error.message}`);
+      });
+      return;
+    }
     this._autosave();
-    const id = this._project().project.id;
-    localStorage.setItem(`showduino_project_${id}`, JSON.stringify(this._project()));
     this._log(`Project saved: ${this._project().project.name}`, 'INFO');
     this._showToast('Project saved ✓');
   }
 
   _exportJSON() {
-    const json = JSON.stringify(this._project(), null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = (this._project().project.name || 'project') + '.shdo';
-    a.click();
-    URL.revokeObjectURL(url);
+    // W12: Timeline export is the canonical SHDO v2 path. The old body wrote
+    // the raw internal project shape to a '.shdo' file — no toShdo(), no
+    // validateShdo(), no firmware-limits check — so validateShdo()/the P4
+    // refused it ('schema' missing).
+    if (!window.ShowduinoProjects?.exportCurrentProject) {
+      throw new Error('ShowduinoProjects is not loaded; export is unavailable.');
+    }
+    window.ShowduinoProjects.exportCurrentProject();
     this._log('Project exported', 'INFO');
   }
 
   _importJSON() {
+    // W12: Timeline import is the canonical SHDO v2 path. The old body
+    // parsed with only SHDOModel.validate() (no 5 MB limit, no
+    // assertImportableShape/assertSafeIdentifiers, no fromShdo()), so a
+    // valid canonical .shdo lost its node routing, audio filenames and
+    // pixel parameters on import.
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.shdo,.json';
-    input.addEventListener('change', () => {
+    input.addEventListener('change', async () => {
       const file = input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const p = JSON.parse(e.target.result);
-          if (!SHDOModel.validate(p)) throw new Error('Invalid project format');
-          this._pushUndo();
-          this._state.project = SHDOModel.migrate(p);
-          this._render();
-          this._log(`Project imported: ${p.project.name}`, 'INFO');
-          this._showToast('Project imported ✓');
-        } catch (err) {
-          this._log(`Import failed: ${err.message}`, 'ERR');
-          alert('Invalid .shdo file: ' + err.message);
-        }
-      };
-      reader.readAsText(file);
+      try {
+        await window.ShowduinoProjects.importProject(file);
+        this._render();
+        this._log(`Project imported: ${this._state.project?.project?.name || ''}`, 'INFO');
+        this._showToast('Project imported ✓');
+      } catch (err) {
+        this._log(`Import failed: ${err.message}`, 'ERR');
+        alert(err.message);
+      }
     });
     input.click();
   }
@@ -1552,10 +1565,19 @@ class TimelineEditor {
         delBtn.textContent = '✕';
         delBtn.className = 'btn-secondary';
         delBtn.style.cssText = 'font-size:11px;padding:3px 6px;color:#ff4444;';
-        delBtn.addEventListener('click', () => {
-          if (confirm(`Delete "${p.project.name}"?`)) {
-            localStorage.removeItem(`showduino_project_${p.project.id}`);
+        delBtn.addEventListener('click', async () => {
+          const isOpen = this._state.project?.project?.id === p.project.id;
+          const promptText = isOpen
+            ? `Delete "${p.project.name}"? It is the open show. It will be closed first, and you will be offered the cloud delete.`
+            : `Delete "${p.project.name}"?`;
+          if (!confirm(promptText)) return;
+          try {
+            await window.ShowduinoProjects.deleteLocalProject(p.project.id, { force: isOpen, cloud: true });
+            this._render();
             row.remove();
+          } catch (error) {
+            this._log(`Delete failed: ${error.message}`, 'ERR');
+            alert(error.message);
           }
         });
         row.appendChild(info);

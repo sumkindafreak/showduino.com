@@ -39,11 +39,11 @@
   async function startCheckout(planKey) {
     assertEnabled();
     const config = getConfig();
-    const priceId = config.plans[planKey];
-    if (!priceId) throw new Error(`No Stripe price is configured for ${planKey}.`);
+    // W18: the client sends only planKey. The price is decided server-side
+    // (functions/index.js allowlist); config.plans[] is no longer trusted.
+    if (!['creator', 'pro', 'enterprise'].includes(planKey)) throw new Error(`Unknown plan: ${planKey}.`);
 
     const result = await authenticatedRequest(config.stripe.checkoutEndpoint, {
-      priceId,
       planKey,
       successUrl: `${window.location.origin}/account.html?checkout=success`,
       cancelUrl: `${window.location.origin}/pricing.html?checkout=cancelled`

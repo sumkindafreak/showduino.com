@@ -13,12 +13,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js" integrity="sha384-faMlYZUtkJj+Sh6Bmu/L0GzPcraRWN6CW+9RH3GUrK/Z0WS9tgaNNt0tHiLxsbdb" crossorigin="anonymous" defer></script>
   <script src="js/cloud/supabase-service.js" defer></script>
   <script src="js/site-account.js" defer></script>
-  <link rel="canonical" href="https://show-duino.com/privacy">
+  <link rel="canonical" href="https://show-duino.com/privacy.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Showduino">
   <meta property="og:title" content="Privacy | Showduino">
   <meta property="og:description" content="How Showduino handles personal data for Showduino ID accounts, Studio cloud projects and the HauntSync community, and your rights under UK data protection law.">
-  <meta property="og:url" content="https://show-duino.com/privacy">
+  <meta property="og:url" content="https://show-duino.com/privacy.html">
   <meta property="og:image" content="https://show-duino.com/media/showduino-chosen-main-hero.webp">
   <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -48,6 +48,8 @@
       <p class="muted">If you choose Google sign-in, Google authenticates you and shares permitted identity details such as your email address and display name with Showduino through Supabase Auth. It is optional: email/password sign-in remains available. Showduino never receives your Google password, and this sign-in does not request access to Google Drive, contacts or other Google services.</p>
       <h2>HauntSync creator profile photos</h2>
       <p class="muted">If you choose to upload a profile photo, the image is stored in Showduino's Supabase media storage and linked to your Showduino account. The rest of your profile remains private unless you explicitly publish a separate public creator page. The photo itself is served through a public image URL and can be viewed by anyone who has that URL. Avoid uploading private or sensitive images. Only your signed-in account can add or delete its stored photos. Replacing or removing a photo updates your profile and attempts to remove the old stored image; previously cached copies or saved links may persist elsewhere.</p>
+      <h2>HauntSync community post images</h2>
+      <p class="muted">If you attach an image to a community post, the image is stored in Showduino's Supabase media storage and served through a public image URL. Anyone who has that URL can view the image, even after the post is hidden, removed or deleted, until the stored file itself is removed; hiding a post hides the post, not the image file. Cached copies or saved links may persist elsewhere. Avoid uploading private or sensitive images to posts.</p>
       <h2>Public creator directory</h2>
       <p class="muted">Your account and creator profile are private by default. If you press Publish on your profile page, HauntSync creates an intentionally public snapshot of your chosen username, display name, biography, creative focus, optional HTTPS website and optional avatar URL. It can be viewed by other visitors and linked from any publicly shared .shdo files. Your login email, private projects, saved hardware and password are not included. Updating your private profile does not automatically update this published copy; press Publish again to refresh it.</p>
       <p class="muted">You can unpublish your creator page at any time from the profile editor. The public listing will be removed, but cached copies and previous downloads may remain. Unpublishing a profile does not automatically unshare any .shdo files that you separately chose to publish.</p>

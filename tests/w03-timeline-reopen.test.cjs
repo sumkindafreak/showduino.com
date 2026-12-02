@@ -24,6 +24,10 @@ assert.match(timelineSrc, /this\._globalKeysBound/, 'timeline must guard key bin
 assert.match(timelineSrc, /clearInterval\(this\._autosaveIntervalId\)/, 'timeline must clear the previous autosave interval on re-init');
 
 // Behavioural check in a vm: init() three times, then count listeners/timers.
+// NOTE (W32): the Timeline's own 30 s autosave timer was retired — the single
+// settings-driven timer lives in ShowduinoSettings (js/studio-projects.js).
+// _startAutosave() now only clears a previous interval, so the correct
+// outcome here is ZERO intervals (stacking is impossible: no timer is created).
 let keydownListeners = 0;
 let intervals = [];
 let clearedIntervals = [];
@@ -51,6 +55,6 @@ editor.init();
 editor.init();
 editor.init();
 assert.equal(keydownListeners, 1, `exactly one keydown listener after 3 inits (got ${keydownListeners})`);
-assert.equal(intervals.length, 1, `exactly one autosave interval after 3 inits (got ${intervals.length})`);
-assert.equal(clearedIntervals.length, 2, 're-init must clear the previous interval twice across 3 inits');
-console.log('W03 timeline reopen: one keydown listener and one autosave interval after 3 inits.');
+assert.equal(intervals.length, 0, `no autosave interval after 3 inits — the 30 s Timeline timer was retired under W32 (got ${intervals.length})`);
+assert.equal(clearedIntervals.length, 0, 'no interval to clear across 3 inits (timer retired under W32)');
+console.log('W03 timeline reopen: one keydown listener after 3 inits; no autosave interval (timer retired under W32).');

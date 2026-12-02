@@ -396,17 +396,23 @@ document.addEventListener('DOMContentLoaded', () => {
               _timestamp: Date.now()
           };
           
-          // Save to localStorage as backup
-          const key = `autosave_${state.project.project.id}_${Date.now()}`;
-          localStorage.setItem(key, JSON.stringify(snapshot));
-          
-          // Keep only last 20 autosaves
+          // W13: prune BEFORE writing, so a quota-full browser can still
+          // rotate snapshots. Keep the newest 19; this write is the 20th.
           const autosaveKeys = Object.keys(localStorage)
               .filter(k => k.startsWith('autosave_'))
               .sort()
               .reverse();
-          if (autosaveKeys.length > 20) {
-              autosaveKeys.slice(20).forEach(k => localStorage.removeItem(k));
+          autosaveKeys.slice(19).forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+          // Save to localStorage as backup
+          const key = `autosave_${state.project.project.id}_${Date.now()}`;
+          try {
+              localStorage.setItem(key, JSON.stringify(snapshot));
+          } catch (error) {
+              log(`Autosave error: ${error.message}`, 'ERR');
+              window.dispatchEvent(new CustomEvent('showduino:project-save-failed', {
+                  detail: { error: String(error.message || error) }
+              }));
+              return;
           }
           
           // Sync to Firebase if available (but don't block on it)

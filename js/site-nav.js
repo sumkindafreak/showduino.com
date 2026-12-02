@@ -19,8 +19,33 @@
     link.textContent = 'Skip to main content';
     document.body.insertBefore(link, document.body.firstChild);
   }
+// W26: single canonical nav/footer. Pages keep their static header/footer markup
+// for no-JS, and this normalises it at runtime; new pages must copy this block.
+// (Toby approved Account in the main nav, 2026-12-02.)
+const SHOWDUINO_NAV_LINKS = [
+  ['index.html', 'Home'], ['system.html', 'System'], ['studio.html', 'Studio'],
+  ['hauntsync.html', 'HauntSync'], ['tools.html', 'Hardware'], ['aboutme.html', 'About'],
+  ['docs.html', 'Docs'], ['support.html', 'Support'], ['account.html', 'Account'],
+];
+const SHOWDUINO_FOOTER_LINKS = [
+  ['docs.html', 'Documentation'], ['privacy.html', 'Privacy'],
+  ['terms.html', 'Terms'], ['support.html', 'Support'],
+];
+function normaliseSiteChrome() {
+  document.querySelectorAll('nav.site-nav').forEach((nav) => {
+    const current = nav.querySelector('[aria-current="page"]');
+    const currentHref = current ? current.getAttribute('href') : null;
+    nav.innerHTML = SHOWDUINO_NAV_LINKS.map(([href, label]) =>
+      '<a href="' + href + '"' + (href === currentHref ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
+  });
+  document.querySelectorAll('footer.site-footer p').forEach((p) => {
+    p.innerHTML = '&copy; 2026 Showduino &middot; ' + SHOWDUINO_FOOTER_LINKS.map(([href, label]) =>
+      '<a href="' + href + '">' + label + '</a>').join(' &middot; ');
+  });
+}
   function init() {
     skipLink();
+    normaliseSiteChrome();
     var header = document.querySelector('.site-header');
     var nav = header && header.querySelector('.site-nav');
     if (!nav || header.querySelector('.site-nav-toggle')) return;

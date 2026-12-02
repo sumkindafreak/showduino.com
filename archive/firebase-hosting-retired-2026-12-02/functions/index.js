@@ -12,6 +12,17 @@ const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY');
 const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 const appUrl = defineString('APP_URL', { default: 'https://show-duino.com' });
 const paymentsEnabled = defineString('PAYMENTS_ENABLED', { default: 'false' });
+// W18: server-side allowlist. Prices come from Firebase params (set from the
+// Stripe dashboard), never from the client. Fill STRIPE_PRICE_* before
+// enabling payments; an empty value means that plan cannot be bought.
+const priceCreator = defineString('STRIPE_PRICE_CREATOR', { default: '' });
+const pricePro = defineString('STRIPE_PRICE_PRO', { default: '' });
+const priceEnterprise = defineString('STRIPE_PRICE_ENTERPRISE', { default: '' });
+function priceForPlan(planKey) {
+  const prices = { creator: priceCreator.value(), pro: pricePro.value(), enterprise: priceEnterprise.value() };
+  const priceId = prices[planKey];
+  return typeof priceId === 'string' && priceId ? priceId : null;
+}
 
 function sendJson(response, status, body) {
   response.status(status).set('Content-Type', 'application/json').send(JSON.stringify(body));
@@ -82,11 +93,22 @@ exports.createCheckoutSession = onRequest(
       if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed.' });
 
       const user = await verifyUser(request);
-      const { priceId, planKey, successUrl, cancelUrl } = request.body || {};
-      if (!priceId || !planKey) return sendJson(response, 400, { error: 'priceId and planKey are required.' });
+      const { planKey, successUrl, cancelUrl } = request.body || {};
+      if (!planKey) return sendJson(response, 400, { error: 'planKey is required.' });
+      // W18: any client-supplied priceId is ignored. Only the server-side
+      // allowlist decides which Stripe price a plan buys; an unknown planKey
+      // (or a plan with no configured price) is rejected here.
+      const priceId = priceForPlan(planKey);
+      if (!priceId) return sendJson(response, 400, { error: 'Unknown plan.' });
 
       const stripe = new Stripe(stripeSecretKey.value());
       const customerId = await findOrCreateCustomer(stripe, user);
+      // W69: a retried request must not create a second Checkout Session.
+      // The client sends one idempotencyToken per checkout attempt (new token
+      // per attempt; reuse the same token only when retrying the same attempt).
+      const clientToken = String((request.body || {}).idempotencyToken || '').trim();
+      if (!clientToken) return sendJson(response, 400, { error: 'idempotencyToken is required.' });
+      const idempotencyKey = `checkout:${user.uid}:${planKey}:${clientToken}`;
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: customerId,
@@ -99,12 +121,12 @@ exports.createCheckoutSession = onRequest(
           metadata: { firebaseUid: user.uid, planKey }
         },
         metadata: { firebaseUid: user.uid, planKey }
-      });
+      }, { idempotencyKey });
 
       return sendJson(response, 200, { url: session.url });
     } catch (error) {
       console.error('createCheckoutSession failed', error);
-      return sendJson(response, error.statusCode || 500, { error: 'Checkout failed.' });
+      return sendJson(response, 500, { error: 'Checkout could not be started. Please try again.' });
     }
   })
 );
@@ -130,7 +152,7 @@ exports.createPortalSession = onRequest(
       return sendJson(response, 200, { url: session.url });
     } catch (error) {
       console.error('createPortalSession failed', error);
-      return sendJson(response, error.statusCode || 500, { error: 'Portal request failed.' });
+      return sendJson(response, 500, { error: 'The billing portal could not be opened. Please try again.' });
     }
   })
 );
@@ -146,14 +168,26 @@ exports.stripeWebhook = onRequest(
       if (event.type === 'checkout.session.completed') {
         const session = event.data.object;
         const uid = session.metadata && session.metadata.firebaseUid;
+        const planKey = session.metadata && session.metadata.planKey;
         if (uid) {
+          // W18: verify the subscription's price matches the recorded plan
+          // before marking it active. A mismatched price is never 'active'.
+          let priceMatches = false;
+          try {
+            const subscription = await stripe.subscriptions.retrieve(session.subscription);
+            const itemPrice = subscription?.items?.data?.[0]?.price?.id || null;
+            priceMatches = Boolean(planKey && itemPrice && itemPrice === priceForPlan(planKey));
+          } catch (verifyError) {
+            console.error('stripeWebhook price verification failed', verifyError);
+          }
           await getFirestore().doc(`users/${uid}`).set({
             stripeCustomerId: session.customer,
             subscriptionId: session.subscription,
-            subscriptionPlan: session.metadata.planKey || 'unknown',
-            subscriptionStatus: 'active',
+            subscriptionPlan: planKey || 'unknown',
+            subscriptionStatus: priceMatches ? 'active' : 'price_mismatch',
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
+          if (!priceMatches) console.error('stripeWebhook: subscription price does not match plan', { uid, planKey });
         }
       }
 

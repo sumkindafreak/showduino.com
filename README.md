@@ -46,7 +46,7 @@ Current work focuses on:
 
 - authoritative ESP32-P4 runtime
 - persistent project/timeline storage
-- relay and MOSFET node completion
+- MOSFET node completion (Relay is retired — legacy only; see docs/WEBSITE_AUDIT_W001.md)
 - segmented NeoPixel effects and emergency-white override
 - dedicated audio node support plus P4 system audio
 - logical device addressing and completion/fault reporting

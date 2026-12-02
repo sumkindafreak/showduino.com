@@ -87,6 +87,7 @@
     'clip-start': (arg, arg2, el) => call(window.updateClipStart, arg, int(el.value)),
     'clip-duration': (arg, arg2, el) => call(window.updateClipDuration, arg, int(el.value)),
     'restore-autosave': (arg) => call(window.restoreAutosave, arg),
+    'show-recovery': () => call(window.showRecovery),
     'load-cloud-project': (arg) => call(window.loadCloudProject, arg)
   }));
 

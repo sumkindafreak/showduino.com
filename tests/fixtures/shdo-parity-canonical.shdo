@@ -1,0 +1,116 @@
+{
+  "schema": "showduino-production-v2",
+  "project": {
+    "id": "00000000-0000-4000-8000-000000000000",
+    "name": "Parity Fixture",
+    "description": "",
+    "version": "2.0.0",
+    "createdAt": "2026-12-02T00:00:00.000Z",
+    "updatedAt": "2026-12-02T00:00:00.000Z",
+    "bpm": 120,
+    "duration": 300000
+  },
+  "architecture": {
+    "version": 1,
+    "creator": "showduino-studio",
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "operator": "esp32-s3-director",
+    "transport": "esp32-s3-comms-controller",
+    "nodeAddressing": "logical-device-id"
+  },
+  "compatibility": {
+    "shdoMajor": 2,
+    "minimumStudioVersion": "2.0.0",
+    "minimumRuntimeProtocol": 1
+  },
+  "devices": [],
+  "tracks": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Audio Track 1",
+      "type": "audio",
+      "enabled": true,
+      "locked": false,
+      "order": 0
+    }
+  ],
+  "clips": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "trackId": "00000000-0000-4000-8000-000000000002",
+      "sceneId": "scene-main-timeline",
+      "cueId": "cue-main-timeline",
+      "name": "Parity clip",
+      "type": "audio",
+      "startMs": 0,
+      "durationMs": 1000,
+      "enabled": true,
+      "action": {
+        "type": "audio",
+        "label": "Parity clip",
+        "delayMs": 0,
+        "durationMs": 1000,
+        "value": "scream.wav",
+        "notes": "",
+        "params": {
+          "file": "scream.wav",
+          "volume": 100,
+          "loop": false,
+          "fadeIn": 0,
+          "fadeOut": 0,
+          "pan": 0,
+          "rate": 1
+        }
+      }
+    }
+  ],
+  "markers": [],
+  "scenes": [
+    {
+      "id": "scene-main-timeline",
+      "name": "Main Timeline",
+      "description": "Timeline authored in Showduino Studio V4.",
+      "order": 0,
+      "cues": [
+        {
+          "id": "cue-main-timeline",
+          "name": "Timeline",
+          "trigger": "Timeline",
+          "notes": "",
+          "clipIds": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "safety": {
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "policy": "firmware-authoritative",
+    "emergency": {
+      "stopTimeline": true,
+      "pixelOverride": "all-white",
+      "requiresManualClear": true,
+      "autoResume": false,
+      "productionCannotDisable": true
+    }
+  },
+  "globalSettings": {},
+  "config": {
+    "snapEnabled": true,
+    "snapMs": 1000,
+    "gridEnabled": true,
+    "zoom": 0.1
+  },
+  "package": {
+    "format": "showduino-production",
+    "version": 2,
+    "architecture": "director-comms-p4-nodes",
+    "runtimeAuthority": "esp32-p4-show-engine"
+  },
+  "metadata": {
+    "studioModel": "timeline-tracks-clips-logical-devices",
+    "authoringSource": "showduino-studio-v4"
+  }
+}

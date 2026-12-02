@@ -375,8 +375,10 @@ window._setRelay = async (out, state) => {
 </div>
 
 <script>
-// Update timecode display from playhead
-setInterval(() => {
+// Update timecode display from playhead (W65: owned interval — cleared on
+// panel teardown so reopening Playback does not leak a 100 ms timer).
+if (window._playbackInterval) { clearInterval(window._playbackInterval); window._playbackInterval = null; }
+window._playbackInterval = setInterval(() => {
   const ph = window.state?.playhead || 0;
   const el = document.getElementById('pb-timecode');
   if (el) {
@@ -399,6 +401,9 @@ window._seekTo = () => {
   const sec = parseInt(document.getElementById('pb-seek-sec')?.value)||0;
   const ms  = parseInt(document.getElementById('pb-seek-ms')?.value)||0;
   window.timelineEditor?.seekTo(min*60000 + sec*1000 + ms);
+};
+window._clearPlaybackInterval = () => {
+  if (window._playbackInterval) { clearInterval(window._playbackInterval); window._playbackInterval = null; }
 };
 <\/script>`;
   }
@@ -717,7 +722,14 @@ else updateAuth(null);
 <script>
 window._saveSettings = () => {
   const snap = parseInt(document.getElementById('settings-snap')?.value) || 1000;
-  if (window.timelineEditor) { window.timelineEditor._snapMs = snap; }
+  if (window.timelineEditor) {
+    // W62: a snap change rewrites the meaning of existing undo steps, so
+    // snapshot the pre-change project (with the old snap) before applying it.
+    if (window.timelineEditor._snapMs !== snap && typeof window.timelineEditor._pushUndo === 'function') {
+      window.timelineEditor._pushUndo();
+    }
+    window.timelineEditor._snapMs = snap;
+  }
   if (window.state?.project?.config) window.state.project.config.snapMs = snap;
   localStorage.setItem('showduino_settings', JSON.stringify({ snap }));
   const targetInput = document.getElementById('settings-showduino-target');

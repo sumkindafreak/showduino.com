@@ -21,7 +21,7 @@ class TimelineEditor {
     this._log      = log || console.log;
     this._el       = null;       // root .timeline-editor element
     this._pxPerMs  = 0.1;        // default zoom
-    this._snapMs   = 1000;
+    this._snapMs   = (window.ShowduinoSettings ? ShowduinoSettings.snapMs() : 1000);
     this._snapEnabled = true;
     this._gridEnabled = true;
     this._selectedClipId = null;
@@ -1186,6 +1186,10 @@ class TimelineEditor {
     }
   }
 
+  // W32: the Settings panel owns the snap; the single owner (ShowduinoSettings)
+  // pushes changes here so a reload is not needed.
+  setSnapMs(ms) { this._snapMs = Number(ms) || 1000; }
+
   /* ── Zoom ────────────────────────────────────────────────────── */
 
   _zoom(factor) {
@@ -1218,7 +1222,8 @@ class TimelineEditor {
     this._state.transport = 'playing';
     this._playStart = Date.now();
     this._playOffset = this._state.playhead;
-    document.getElementById('tl-play-btn').style.color = '#00ffcc';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '#00ffcc';
     if (window.appPlay) window.appPlay();
     this._tick();
     this._log('Playback started', 'INFO');
@@ -1229,7 +1234,8 @@ class TimelineEditor {
     this._playing = false;
     this._state.transport = 'paused';
     if (this._rafId) cancelAnimationFrame(this._rafId);
-    document.getElementById('tl-play-btn').style.color = '';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '';
     if (window.appPause) window.appPause();
     this._log('Playback paused', 'INFO');
   }
@@ -1238,7 +1244,8 @@ class TimelineEditor {
     this._playing = false;
     this._state.transport = 'stopped';
     if (this._rafId) cancelAnimationFrame(this._rafId);
-    document.getElementById('tl-play-btn').style.color = '';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '';
     if (window.appStop) window.appStop();
     this._log('Playback stopped', 'INFO');
   }
@@ -1433,7 +1440,6 @@ class TimelineEditor {
     if (e.key === 'Delete' && this._selectedClipId) { this._deleteClip(this._selectedClipId); return true; }
     if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); return true; }
     if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); return true; }
-    if (e.ctrlKey && e.key === 's') { e.preventDefault(); this._saveToLocalStorage(); if (window.saveProject) window.saveProject(); return true; }
     if (e.ctrlKey && e.key === '+') { e.preventDefault(); this._zoom(1.5); return true; }
     if (e.ctrlKey && e.key === '-') { e.preventDefault(); this._zoom(1/1.5); return true; }
     return false;
@@ -1460,14 +1466,13 @@ class TimelineEditor {
   }
 
   _startAutosave() {
-    // W09: Timeline never restores from 'showduino_current_project' here.
-    // The open show is owned by studio-projects.js (state.project, restored
-    // via showduino_project_<id> + index + active id). Restoring the stale
-    // Timeline snapshot used to silently replace the open show on every
-    // Timeline open, and the 1.5 s autosave then persisted the wrong show.
-    // The interval id is stored so re-init can clear it (W03).
-    if (this._autosaveIntervalId !== null) clearInterval(this._autosaveIntervalId);
-    this._autosaveIntervalId = setInterval(() => this._autosave(), 30000);
+    // W32: retired — the single settings-driven autosave timer lives in
+    // ShowduinoSettings (js/studio-projects.js) and calls
+    // ShowduinoProjects.autosaveCurrentProject('timer'). This 30 s timer
+    // duplicated it. The method stays (init still calls it) and clears any
+    // interval a previous init created. _autosave() itself stays as the
+    // _saveToLocalStorage() fallback below.
+    if (this._autosaveIntervalId !== null) { clearInterval(this._autosaveIntervalId); this._autosaveIntervalId = null; }
   }
 
   _saveToLocalStorage() {

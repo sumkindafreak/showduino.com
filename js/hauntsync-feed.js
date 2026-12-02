@@ -312,19 +312,26 @@
     const row = el('div', 'button-row'); row.append(save, cancel);
     form.append(t, b);
     let removeImage = false;
+    let replaceImageFile = null;
     if (post.image_path) {
       const box = el('label', 'hs-check');
       const check = el('input'); check.type = 'checkbox';
       check.addEventListener('change', () => { removeImage = check.checked; });
       box.append(check, document.createTextNode(' Remove the image'));
       form.append(box);
+      // W72: replace without losing the post's comments/likes.
+      const replaceLabel = el('label', 'hs-field-label', 'Replace image');
+      const replaceInput = el('input'); replaceInput.type = 'file'; replaceInput.accept = 'image/jpeg,image/png,image/webp';
+      replaceInput.addEventListener('change', () => { replaceImageFile = replaceInput.files?.[0] || null; if (replaceImageFile) removeImage = false; });
+      replaceLabel.append(replaceInput);
+      form.append(replaceLabel);
     }
     form.append(status, row);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       save.disabled = true;
       try {
-        await C().updatePost(post.id, { title: title.value, content: body.value, category: post.category, kind: post.kind, sharedShowId: post.shared_show_id, removeImage });
+        await C().updatePost(post.id, { title: title.value, content: body.value, category: post.category, kind: post.kind, sharedShowId: post.shared_show_id, removeImage, imageFile: replaceImageFile });
         showPost(post.id);
       } catch (error) { setStatus(status, error.message, 'error'); save.disabled = false; }
     });

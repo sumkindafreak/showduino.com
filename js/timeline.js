@@ -889,9 +889,35 @@ class TimelineEditor {
 
   /* ── Clip operations ─────────────────────────────────────────── */
 
+  // W66: clips on the same track must not overlap — playback order would be
+  // undefined and export would write both. Returns the overlapping clip, if any.
+  _clipsOverlap(trackId, startMs, durationMs, ignoreId = null) {
+    const endMs = startMs + durationMs;
+    return this._clips().find((c) => c.trackId === trackId && c.id !== ignoreId
+      && c.startMs < endMs && startMs < c.startMs + c.durationMs) || null;
+  }
+
+  // W66: reject with a message, or auto-shift to the end of the overlapping
+  // clip. Callers pass the candidate clip; returns the (possibly shifted) clip
+  // or null when rejected.
+  _resolveClipOverlap(trackId, startMs, durationMs, ignoreId = null) {
+    const clash = this._clipsOverlap(trackId, startMs, durationMs, ignoreId);
+    if (!clash) return { startMs, durationMs };
+    const shiftedStart = clash.startMs + clash.durationMs;
+    // Auto-shift keeps the create/drop gesture working; the toast tells the
+    // user the clip moved. Reject instead by returning null + alert() if the
+    // product decision changes.
+    this._showToast?.(`Clip moved to ${shiftedStart} ms — it overlapped "${clash.label || clash.type}".`);
+    return { startMs: shiftedStart, durationMs };
+  }
+
   _addClip(trackId, type, startMs = 0, durationMs = 5000) {
     this._pushUndo();
-    const clip = SHDOModel.createClip(trackId, type, startMs, durationMs);
+    // W66: both clip-create paths (dblclick and drop) call _addClip, so
+    // resolving here covers both. _duplicateClip places its copy exactly
+    // after the source and _splitClip cannot overlap by construction.
+    const placed = this._resolveClipOverlap(trackId, startMs, durationMs);
+    const clip = SHDOModel.createClip(trackId, type, placed.startMs, placed.durationMs);
     this._project().clips.push(clip);
     this._renderClip(clip);
     this._selectClip(clip.id);
@@ -1355,6 +1381,10 @@ class TimelineEditor {
     if (!this._undoStack.length) return;
     this._redoStack.push(JSON.stringify(this._project()));
     this._state.project = JSON.parse(this._undoStack.pop());
+    // W62: the undo snapshot carries config.snapMs (whole-project JSON);
+    // _snapMs is instance state, so restore it or undo would leave the
+    // new snap applied to positions snapped under the old value.
+    if (this._state.project?.config?.snapMs) this._snapMs = this._state.project.config.snapMs;
     this._renderTracks();
     this._log('Undo', 'INFO');
   }
@@ -1363,6 +1393,8 @@ class TimelineEditor {
     if (!this._redoStack.length) return;
     this._undoStack.push(JSON.stringify(this._project()));
     this._state.project = JSON.parse(this._redoStack.pop());
+    // W62: see _undo — restore the snap that belongs to this snapshot.
+    if (this._state.project?.config?.snapMs) this._snapMs = this._state.project.config.snapMs;
     this._renderTracks();
     this._log('Redo', 'INFO');
   }

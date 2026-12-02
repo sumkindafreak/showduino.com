@@ -2,7 +2,14 @@
   'use strict';
 
   document.documentElement.classList.add('js');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MAX_PIXELS = 120;
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedMotionQuery.matches;
+  // W52: re-check when the user toggles the setting mid-session.
+  reducedMotionQuery.addEventListener('change', (event) => {
+    reducedMotion = event.matches;
+    if (reducedMotion) { stopLoops(); revealWithoutAnimation(); }
+  });
   const animeApi = window.anime || null;
 
   function markVisible(element) { if (element) element.classList.add('is-visible'); }
@@ -11,7 +18,8 @@
     document.querySelectorAll('[data-pixel-preview]').forEach((strip) => {
       if (strip.children.length) return;
       const mode = strip.dataset.pixelPreview;
-      const count = Number(strip.dataset.pixelCount || 30);
+      // W52: cap the pixel count — viewport-scaled counts had no upper bound.
+      const count = Math.min(Number(strip.dataset.pixelCount || 30), MAX_PIXELS);
       for (let index = 0; index < count; index += 1) {
         const pixel = document.createElement('span');
         pixel.className = 'pixel';
@@ -24,6 +32,22 @@
 
   function revealWithoutAnimation() { document.querySelectorAll('.reveal').forEach(markVisible); }
 
+  // W52: looping animations, pausable. Anime.js v4 animation objects expose
+  // .pause()/.play() — if the pinned Anime version ever changes, adapt here.
+  const loopAnimations = [];
+  function stopLoops() { loopAnimations.forEach((a) => { if (a && a.pause) a.pause(); }); }
+  function startLoops() { if (reducedMotion) return; loopAnimations.forEach((a) => { if (a && a.play) a.play(); }); }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoops(); else startLoops();
+  });
+  // Pause when the hero is off-screen.
+  const heroEl = document.querySelector('.hero');
+  if (heroEl && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { if (entry.isIntersecting) startLoops(); else stopLoops(); });
+    }, { threshold: 0 }).observe(heroEl);
+  }
+
   function animateHero() {
     if (!animeApi?.animate || reducedMotion) return;
     const { animate, stagger } = animeApi;
@@ -34,9 +58,9 @@
     const screenTiles=document.querySelectorAll('.screen-grid i');
     if (screenTiles.length) animate(screenTiles,{opacity:[.15,1],scale:[.92,1],delay:stagger(70,{start:520}),duration:480,ease:'out(3)'});
     const emergencyButton=document.querySelector('.schematic-emergency i');
-    if (emergencyButton) animate(emergencyButton,{scale:[1,1.06,1],duration:1500,delay:900,loop:true,ease:'inOut(2)'});
+    if (emergencyButton) loopAnimations.push(animate(emergencyButton,{scale:[1,1.06,1],duration:1500,delay:900,loop:true,ease:'inOut(2)'}));
     const statusDot=document.querySelector('.screen-status span');
-    if (statusDot) animate(statusDot,{opacity:[.45,1],scale:[.8,1.15],duration:900,alternate:true,loop:true,ease:'inOut(2)'});
+    if (statusDot) loopAnimations.push(animate(statusDot,{opacity:[.45,1],scale:[.8,1.15],duration:900,alternate:true,loop:true,ease:'inOut(2)'}));
   }
 
   function animateArchitecture() {
@@ -51,9 +75,9 @@
     const { animate, stagger } = animeApi;
     document.querySelectorAll('[data-pixel-preview="show"] .pixel').forEach((pixel,index)=>{ if (index % 10 !== 0) pixel.style.opacity='.42'; });
     const showPixels=document.querySelectorAll('[data-pixel-preview="show"] .pixel');
-    if (showPixels.length) animate(showPixels,{scale:[1,1.18,1],opacity:[.42,1,.42],delay:stagger(45),duration:780,loop:true,ease:'inOut(2)'});
+    if (showPixels.length) loopAnimations.push(animate(showPixels,{scale:[1,1.18,1],opacity:[.42,1,.42],delay:stagger(45),duration:780,loop:true,ease:'inOut(2)'}));
     const emergencyPixels=document.querySelectorAll('[data-pixel-preview="emergency"] .pixel');
-    if (emergencyPixels.length) animate(emergencyPixels,{opacity:[.7,1],scale:[.94,1.04],duration:700,alternate:true,loop:true,ease:'inOut(2)'});
+    if (emergencyPixels.length) loopAnimations.push(animate(emergencyPixels,{opacity:[.7,1],scale:[.94,1.04],duration:700,alternate:true,loop:true,ease:'inOut(2)'}));
   }
 
   function installScrollReveal() {

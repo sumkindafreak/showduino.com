@@ -192,6 +192,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!html || !String(html).trim()) {
               throw new Error('This panel is unavailable in this Studio build.');
           }
+          // W65: clear any owned Playback timecode interval before the panel
+          // container is replaced, so reopening Playback cannot leak a timer.
+          window._clearPlaybackInterval?.();
           workspace.innerHTML = html;
           log(`Loaded panel: ${panelName}`);
 

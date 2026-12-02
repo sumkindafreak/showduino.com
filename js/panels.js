@@ -699,10 +699,18 @@ else updateAuth(null);
   </div>
 
   <div class="control-section">
+    <h3>↩ Recovery</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <p style="font-size:11px;color:#666;margin:0;">Restore an earlier autosave snapshot. Recovery lists the last 20 snapshots saved on this device.</p>
+      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="show-recovery">↩ View autosave snapshots</button>
+    </div>
+  </div>
+
+  <div class="control-section">
     <h3>🗑 Clear Data</h3>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-logs">🧹 Clear Logs</button>
-      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-autosave">🗑 Clear Autosave</button>
+      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-autosave">🗑 Clear Autosave &amp; Local Saves</button>
       <button class="btn-secondary" style="font-size:12px;color:#ff4444;text-align:left;" data-sd-click="clear-all-data">⚠ Clear All Local Data</button>
     </div>
   </div>
@@ -779,12 +787,36 @@ window._clearLogs = () => {
   alert('Logs cleared.');
 };
 window._clearAutosave = () => {
-  localStorage.removeItem('showduino_current_project');
-  alert('Autosave cleared.');
+  // W14: this removes all three local key families — the legacy Timeline
+  // snapshot, saved local shows + index + active id, and timestamped
+  // autosave snapshots — and says so. It is a destructive clear of local
+  // saves, not just the autosave timer: confirm first, and export any show
+  // you want to keep as a .shdo file first.
+  if (!confirm('Clear autosave AND all shows saved on this device? Export any show you want to keep as a .shdo file first.')) return;
+  if (window.ShowduinoProjects?.pauseAutosave) window.ShowduinoProjects.pauseAutosave();
+  try { localStorage.removeItem('showduino_current_project'); } catch (_) {}
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith('showduino_project_') || key.startsWith('autosave_'))) keys.push(key);
+  }
+  keys.forEach((key) => { try { localStorage.removeItem(key); } catch (_) {} });
+  try {
+    localStorage.removeItem('showduino_local_projects');
+    localStorage.removeItem('showduino_active_project_id');
+  } catch (_) {}
+  if (window.ShowduinoProjects?.resumeAutosave) window.ShowduinoProjects.resumeAutosave();
+  alert('Autosave and all shows saved on this device were cleared.');
 };
 window._clearAllData = () => {
   if (!confirm('Clear ALL local data? This cannot be undone.')) return;
+  // W14: pause autosave BEFORE clearing, or the beforeunload autosave
+  // re-persists the current project during the reload. The wipe flag is set
+  // AFTER localStorage.clear() (which would erase it) in sessionStorage, so
+  // initialise() does not resurrect the wiped show on next load.
+  if (window.ShowduinoProjects?.pauseAutosave) window.ShowduinoProjects.pauseAutosave();
   localStorage.clear();
+  try { sessionStorage.setItem('showduino_wipe_pending', '1'); } catch (_) {}
   alert('All local data cleared. Refreshing…');
   setTimeout(() => location.reload(), 500);
 };

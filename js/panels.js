@@ -4,6 +4,234 @@ function panelEsc(value) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+// W02: panel functions live here, at module scope — NOT inside the panel HTML
+// strings. Scripts inserted via workspace.innerHTML never execute, so the six
+// <script> blocks that used to define these functions were dead code and every
+// button dispatching to them (via js/studio-actions.js) silently did nothing.
+// studio.html loads js/panels.js before app.js, so these exist before any panel
+// is opened. DOM wiring that must run AFTER a panel's HTML is injected lives in
+// PanelManager.bindPanel() below, called from app.js loadPanel().
+window._scanWifi = async () => {
+  const el = document.getElementById('wifi-list');
+  if (el) el.textContent = 'Scanning…';
+  try {
+    const result = await window.api?.getStatus();
+    if (el) el.innerHTML = result ? '<span style="color:#00ffcc;">Scan not supported via /status. Use Showduino AP to configure WiFi.</span>' : '<span style="color:#ff4444;">Device not reachable.</span>';
+  } catch (e) { if (el) el.innerHTML = '<span style="color:#ff4444;">Failed: ' + panelEsc(e.message) + '</span>'; }
+};
+window._connectWifi = async () => {
+  const ssid = document.getElementById('wifi-ssid')?.value;
+  const pass = document.getElementById('wifi-password')?.value;
+  if (!ssid) { alert('Enter SSID'); return; }
+  try {
+    await window.api?.connectWiFi(ssid, pass);
+    alert('Connect request sent. Device will reboot.');
+  } catch (e) { alert('Failed: ' + e.message); }
+};
+window._setLEDLine = async (line) => {
+  const col = document.getElementById('led'+line+'-color')?.value || '#ffffff';
+  const bright = parseInt(document.getElementById('led'+line+'-brightness')?.value) || 255;
+  const r = parseInt(col.slice(1,3),16), g = parseInt(col.slice(3,5),16), b = parseInt(col.slice(5,7),16);
+  try { await window.api?.setLEDLine(line, r, g, b, bright); } catch(e) { console.warn(e); }
+};
+window._clearLEDLine = async (line) => {
+  try { await window.api?.clearLEDLine(line); } catch(e) { console.warn(e); }
+};
+window._setRelay = async (out, state) => {
+  try { await window.api?.setRelay(out, state); } catch(e) { console.warn(e); }
+};
+window._updateBPM = () => {
+  const v = parseInt(document.getElementById('pb-bpm')?.value);
+  if (v && window.state?.project?.project) {
+    window.state.project.project.bpm = v;
+    window.timelineEditor?._autosave();
+  }
+};
+window._seekTo = () => {
+  const min = parseInt(document.getElementById('pb-seek-min')?.value)||0;
+  const sec = parseInt(document.getElementById('pb-seek-sec')?.value)||0;
+  const ms  = parseInt(document.getElementById('pb-seek-ms')?.value)||0;
+  window.timelineEditor?.seekTo(min*60000 + sec*1000 + ms);
+};
+window._clearPlaybackInterval = () => {
+  if (window._playbackInterval) { clearInterval(window._playbackInterval); window._playbackInterval = null; }
+};
+window._refreshDevices = async () => {
+  const list = document.getElementById('devices-list');
+  if (list) list.innerHTML = '<div style="color:#888;font-size:12px;text-align:center;padding:20px;">Scanning…</div>';
+  try {
+    const res = await window.api?.getDevices();
+    const devs = res?.devices || [];
+    if (list) {
+      if (!devs.length) {
+        list.innerHTML = '<div style="color:#666;font-size:12px;text-align:center;padding:20px;">No devices found. Make sure you are connected to a Showduino.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      devs.forEach(d => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#222;border:1px solid #333;border-radius:6px;padding:12px;display:flex;align-items:center;gap:12px;';
+        card.innerHTML = '<div style="width:12px;height:12px;border-radius:50%;background:#00ff88;flex-shrink:0;"></div>'
+          + '<div style="flex:1;">'
+          + '<div style="font-size:14px;color:#eee;font-weight:bold;">' + (d.name||'Showduino') + '</div>'
+          + '<div style="font-size:11px;color:#666;">' + (d.ip||'') + ' · FW ' + (d.firmware||'?') + '</div>'
+          + '</div>'
+          + '<span style="font-size:11px;color:#00ff88;background:#004422;padding:2px 8px;border-radius:10px;">Online</span>';
+        list.appendChild(card);
+      });
+    }
+  } catch(e) {
+    if (list) list.innerHTML = '<div style="color:#ff4444;font-size:12px;text-align:center;padding:20px;">Discovery failed: ' + panelEsc(e.message) + '</div>';
+  }
+};
+window._loadCloudProjects = async () => {
+  const list = document.getElementById('cloud-projects-list');
+  if (list) list.textContent = 'Loading…';
+  try {
+    // W51: Supabase is the live cloud path (Firebase retired, W04).
+    if (!window.ShowduinoSupabase?.enabled()) {
+      if (list) list.textContent = 'Sign in to view cloud projects.';
+      return;
+    }
+    const user = await window.ShowduinoSupabase.getCurrentUser();
+    if (!user) {
+      if (list) list.textContent = 'Sign in to view cloud projects.';
+      return;
+    }
+    const projects = await window.ShowduinoSupabase.listProjects() || [];
+    if (!projects.length) {
+      if (list) list.innerHTML = '<span style="color:#666;">No cloud projects found.</span>';
+      return;
+    }
+    if (list) {
+      list.innerHTML = '';
+      projects.forEach(p => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #222;';
+        row.innerHTML = '<div style="flex:1;"><div style="color:#eee;font-size:13px;">'+panelEsc(p.project.name)+'</div>'
+          +'<div style="color:#555;font-size:10px;">'+new Date(p.project.updatedAt).toLocaleString()+'</div></div>'
+          +'<button class="btn-secondary" style="font-size:11px;padding:2px 8px;" data-sd-click="load-project-cloud" data-sd-arg="'+panelEsc(p.project.id)+'">Open</button>';
+        list.appendChild(row);
+      });
+    }
+  } catch(e) { if (list) list.innerHTML = '<span style="color:#ff4444;">'+panelEsc(e.message)+'</span>'; }
+};
+// W51: sign-in lives on the Account page (Supabase Auth). The HauntSync
+// panel no longer renders a sign-in form, so these send the user there.
+// Kept as functions: tests/studio-panels.test.cjs (W02) asserts they exist.
+window._hsSignIn = () => { location.href = 'account.html'; };
+window._hsSignUp = () => { location.href = 'account.html'; };
+window._saveSettings = () => {
+  // W32: persist every settings control, then apply them through their owners.
+  // Autosave values are milliseconds (10000/30000/60000/0), matching the
+  // select options — not the seconds the original patch assumed.
+  const read = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
+  const settings = {
+    theme: read('settings-theme') || 'dark',
+    autosave: read('settings-autosave') || '30000',
+    snap: read('settings-snap') || '1000',
+    deployTarget: read('settings-showduino-target') || ''
+  };
+  const snap = parseInt(settings.snap, 10) || 1000;
+  if (window.timelineEditor) {
+    // W62: a snap change rewrites the meaning of existing undo steps, so
+    // snapshot the pre-change project (with the old snap) before applying it.
+    if (window.timelineEditor._snapMs !== snap && typeof window.timelineEditor._pushUndo === 'function') {
+      window.timelineEditor._pushUndo();
+    }
+    if (typeof window.timelineEditor.setSnapMs === 'function') window.timelineEditor.setSnapMs(snap);
+    else window.timelineEditor._snapMs = snap;
+  }
+  if (window.state?.project?.config) window.state.project.config.snapMs = snap;
+  localStorage.setItem('showduino_settings', JSON.stringify(settings));
+  // Apply theme + autosave interval through the single settings owner.
+  if (window.ShowduinoSettings) window.ShowduinoSettings.apply(settings);
+  else {
+    document.body.classList.remove('theme-dark', 'theme-darker', 'theme-light');
+    document.body.classList.add('theme-' + (settings.theme || 'dark'));
+  }
+  const targetInput = document.getElementById('settings-showduino-target');
+  if (targetInput && window.ShowduinoDeploy?.setConfiguredTarget) {
+    try {
+      const target = window.ShowduinoDeploy.setConfiguredTarget(targetInput.value);
+      if (window.api?.setBaseURL && target) window.api.setBaseURL(target);
+    } catch (error) {
+      alert(error.message);
+      return;
+    }
+  }
+  alert('Settings saved!');
+};
+
+window._loadSettings = () => {
+  // W32: reflect stored settings in the controls when the panel opens.
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem('showduino_settings')) || {}; } catch (_) {}
+  const set = (id, value) => { const el = document.getElementById(id); if (el && value != null) el.value = value; };
+  set('settings-theme', stored.theme || 'dark');
+  set('settings-autosave', stored.autosave || '30000');
+  set('settings-snap', stored.snap || '1000');
+};
+window._testShowduinoTarget = async () => {
+  const input = document.getElementById('settings-showduino-target');
+  const status = document.getElementById('settings-showduino-target-status');
+  if (!input || !status || !window.ShowduinoDeploy) return;
+  try {
+    const target = window.ShowduinoDeploy.normaliseTarget(input.value);
+    if (input.value.trim() && !target) throw new Error('Enter a valid hostname or IP address.');
+    window.ShowduinoDeploy.setConfiguredTarget(input.value);
+    status.style.color = '#888';
+    status.textContent = 'Looking for Showduino…';
+    const found = await window.ShowduinoDeploy.findLocalShowduino();
+    if (!found) throw new Error('No Showduino answered at that address.');
+    if (window.api?.setBaseURL) window.api.setBaseURL(found.baseUrl);
+    status.style.color = '#00ffcc';
+    status.textContent = 'Connected: ' + found.baseUrl + (found.importCapable ? ' · P4 timeline ready' : ' · Showduino found');
+  } catch (error) {
+    status.style.color = '#ff6666';
+    status.textContent = error.message;
+  }
+};
+window._clearLogs = () => {
+  if (window.state) window.state.logs = [];
+  document.querySelector('.terminal-output').innerHTML = '';
+  alert('Logs cleared.');
+};
+window._clearAutosave = () => {
+  // W14: this removes all three local key families — the legacy Timeline
+  // snapshot, saved local shows + index + active id, and timestamped
+  // autosave snapshots — and says so. It is a destructive clear of local
+  // saves, not just the autosave timer: confirm first, and export any show
+  // you want to keep as a .shdo file first.
+  if (!confirm('Clear autosave AND all shows saved on this device? Export any show you want to keep as a .shdo file first.')) return;
+  if (window.ShowduinoProjects?.pauseAutosave) window.ShowduinoProjects.pauseAutosave();
+  try { localStorage.removeItem('showduino_current_project'); } catch (_) {}
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith('showduino_project_') || key.startsWith('autosave_'))) keys.push(key);
+  }
+  keys.forEach((key) => { try { localStorage.removeItem(key); } catch (_) {} });
+  try {
+    localStorage.removeItem('showduino_local_projects');
+    localStorage.removeItem('showduino_active_project_id');
+  } catch (_) {}
+  if (window.ShowduinoProjects?.resumeAutosave) window.ShowduinoProjects.resumeAutosave();
+  alert('Autosave and all shows saved on this device were cleared.');
+};
+window._clearAllData = () => {
+  if (!confirm('Clear ALL local data? This cannot be undone.')) return;
+  // W14: pause autosave BEFORE clearing, or the beforeunload autosave
+  // re-persists the current project during the reload. The wipe flag is set
+  // AFTER localStorage.clear() (which would erase it) in sessionStorage, so
+  // initialise() does not resurrect the wiped show on next load.
+  if (window.ShowduinoProjects?.pauseAutosave) window.ShowduinoProjects.pauseAutosave();
+  localStorage.clear();
+  try { sessionStorage.setItem('showduino_wipe_pending', '1'); } catch (_) {}
+  alert('All local data cleared. Refreshing…');
+  setTimeout(() => location.reload(), 500);
+};
+
 // PanelManager — Generates HTML for each sidebar panel in Showduino Studio
 
 class PanelManager {
@@ -163,25 +391,7 @@ class PanelManager {
   </div>
 </div>
 
-<script>
-window._scanWifi = async () => {
-  const el = document.getElementById('wifi-list');
-  if (el) el.textContent = 'Scanning…';
-  try {
-    const result = await window.api?.getStatus();
-    if (el) el.innerHTML = result ? '<span style="color:#00ffcc;">Scan not supported via /status. Use Showduino AP to configure WiFi.</span>' : '<span style="color:#ff4444;">Device not reachable.</span>';
-  } catch (e) { if (el) el.innerHTML = '<span style="color:#ff4444;">Failed: ' + panelEsc(e.message) + '</span>'; }
-};
-window._connectWifi = async () => {
-  const ssid = document.getElementById('wifi-ssid')?.value;
-  const pass = document.getElementById('wifi-password')?.value;
-  if (!ssid) { alert('Enter SSID'); return; }
-  try {
-    await window.api?.connectWiFi(ssid, pass);
-    alert('Connect request sent. Device will reboot.');
-  } catch (e) { alert('Failed: ' + e.message); }
-};
-<\/script>`;
+`;
   }
 
   /* ── Live Control ─────────────────────────────────────────────── */
@@ -263,47 +473,7 @@ window._connectWifi = async () => {
   </div>
 </div>
 
-<script>
-// Wire brightness labels
-[1,2].forEach(line => {
-  const el = document.getElementById('led'+line+'-brightness');
-  const vl = document.getElementById('led'+line+'-bright-val');
-  if (el && vl) { el.addEventListener('input', () => { vl.textContent = el.value; }); }
-});
-const volEl = document.getElementById('audio-volume');
-const volVal = document.getElementById('audio-vol-val');
-if (volEl && volVal) volEl.addEventListener('input', () => { volVal.textContent = volEl.value + '%'; });
-
-// Populate audio files
-(async () => {
-  try {
-    const res = await window.api?.listAudioFiles();
-    const files = res?.files || [];
-    const sel = document.getElementById('audio-file-select');
-    if (sel && files.length) {
-      files.forEach(f => {
-        const opt = document.createElement('option');
-        opt.value = typeof f === 'string' ? f : f.name;
-        opt.textContent = opt.value;
-        sel.appendChild(opt);
-      });
-    }
-  } catch(_) {}
-})();
-
-window._setLEDLine = async (line) => {
-  const col = document.getElementById('led'+line+'-color')?.value || '#ffffff';
-  const bright = parseInt(document.getElementById('led'+line+'-brightness')?.value) || 255;
-  const r = parseInt(col.slice(1,3),16), g = parseInt(col.slice(3,5),16), b = parseInt(col.slice(5,7),16);
-  try { await window.api?.setLEDLine(line, r, g, b, bright); } catch(e) { console.warn(e); }
-};
-window._clearLEDLine = async (line) => {
-  try { await window.api?.clearLEDLine(line); } catch(e) { console.warn(e); }
-};
-window._setRelay = async (out, state) => {
-  try { await window.api?.setRelay(out, state); } catch(e) { console.warn(e); }
-};
-<\/script>`;
+`;
   }
 
   /* ── Timeline Editor ──────────────────────────────────────────── */
@@ -374,33 +544,7 @@ window._setRelay = async (out, state) => {
   </div>
 </div>
 
-<script>
-// Update timecode display from playhead
-setInterval(() => {
-  const ph = window.state?.playhead || 0;
-  const el = document.getElementById('pb-timecode');
-  if (el) {
-    const min = Math.floor(ph/60000).toString().padStart(2,'0');
-    const sec = Math.floor((ph%60000)/1000).toString().padStart(2,'0');
-    const ms  = Math.floor(ph%1000).toString().padStart(3,'0');
-    el.textContent = min + ':' + sec + '.' + ms;
-  }
-}, 100);
-
-window._updateBPM = () => {
-  const v = parseInt(document.getElementById('pb-bpm')?.value);
-  if (v && window.state?.project?.project) {
-    window.state.project.project.bpm = v;
-    window.timelineEditor?._autosave();
-  }
-};
-window._seekTo = () => {
-  const min = parseInt(document.getElementById('pb-seek-min')?.value)||0;
-  const sec = parseInt(document.getElementById('pb-seek-sec')?.value)||0;
-  const ms  = parseInt(document.getElementById('pb-seek-ms')?.value)||0;
-  window.timelineEditor?.seekTo(min*60000 + sec*1000 + ms);
-};
-<\/script>`;
+`;
   }
 
   /* ── Audio Manager ────────────────────────────────────────────── */
@@ -425,37 +569,7 @@ window._seekTo = () => {
   </div>
 </div>
 
-<script>
-window._refreshDevices = async () => {
-  const list = document.getElementById('devices-list');
-  if (list) list.innerHTML = '<div style="color:#888;font-size:12px;text-align:center;padding:20px;">Scanning…</div>';
-  try {
-    const res = await window.api?.getDevices();
-    const devs = res?.devices || [];
-    if (list) {
-      if (!devs.length) {
-        list.innerHTML = '<div style="color:#666;font-size:12px;text-align:center;padding:20px;">No devices found. Make sure you are connected to a Showduino.</div>';
-        return;
-      }
-      list.innerHTML = '';
-      devs.forEach(d => {
-        const card = document.createElement('div');
-        card.style.cssText = 'background:#222;border:1px solid #333;border-radius:6px;padding:12px;display:flex;align-items:center;gap:12px;';
-        card.innerHTML = '<div style="width:12px;height:12px;border-radius:50%;background:#00ff88;flex-shrink:0;"></div>'
-          + '<div style="flex:1;">'
-          + '<div style="font-size:14px;color:#eee;font-weight:bold;">' + (d.name||'Showduino') + '</div>'
-          + '<div style="font-size:11px;color:#666;">' + (d.ip||'') + ' · FW ' + (d.firmware||'?') + '</div>'
-          + '</div>'
-          + '<span style="font-size:11px;color:#00ff88;background:#004422;padding:2px 8px;border-radius:10px;">Online</span>';
-        list.appendChild(card);
-      });
-    }
-  } catch(e) {
-    if (list) list.innerHTML = '<div style="color:#ff4444;font-size:12px;text-align:center;padding:20px;">Discovery failed: ' + panelEsc(e.message) + '</div>';
-  }
-};
-window._refreshDevices();
-<\/script>`;
+`;
   }
 
   /* ── Diagnostics ──────────────────────────────────────────────── */
@@ -503,8 +617,8 @@ window._refreshDevices();
         <td style="padding:6px 10px;color:#eee;">${window.connectionDetector?.getModeLabel() || 'Unknown'}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:6px 10px;color:#888;">Firebase Sync</td>
-        <td style="padding:6px 10px;color:#eee;">${window.firebaseSync?.syncEnabled ? '✅ Enabled' : '❌ Disabled'}</td>
+        <td style="padding:6px 10px;color:#888;">Cloud Sync (Supabase)</td>
+        <td style="padding:6px 10px;color:#eee;">${window.ShowduinoSupabase?.enabled() ? '✅ Enabled' : '❌ Disabled'}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
         <td style="padding:6px 10px;color:#888;">Project</td>
@@ -563,72 +677,7 @@ window._refreshDevices();
   ${this.membership()}
 </div>
 
-<script>
-window._loadCloudProjects = async () => {
-  const list = document.getElementById('cloud-projects-list');
-  if (list) list.textContent = 'Loading…';
-  try {
-    const projects = await window.firebaseSync?.loadProjects() || [];
-    if (!projects.length) {
-      if (list) list.innerHTML = '<span style="color:#666;">No cloud projects found.</span>';
-      return;
-    }
-    if (list) {
-      list.innerHTML = '';
-      projects.forEach(p => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #222;';
-        row.innerHTML = '<div style="flex:1;"><div style="color:#eee;font-size:13px;">'+panelEsc(p.project.name)+'</div>'
-          +'<div style="color:#555;font-size:10px;">'+new Date(p.project.updatedAt).toLocaleString()+'</div></div>'
-          +'<button class="btn-secondary" style="font-size:11px;padding:2px 8px;" data-sd-click="load-project-cloud" data-sd-arg="'+panelEsc(p.project.id)+'">Open</button>';
-        list.appendChild(row);
-      });
-    }
-  } catch(e) { if (list) list.innerHTML = '<span style="color:#ff4444;">'+panelEsc(e.message)+'</span>'; }
-};
-
-// Auth state display
-const authSection = document.getElementById('hauntsync-auth-content');
-const onlineSection = document.querySelector('.hauntsync-online');
-const offlineSection = document.querySelector('.hauntsync-offline');
-
-const updateAuth = (user) => {
-  if (!authSection) return;
-  if (user) {
-    authSection.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#444;display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div><div><div style="color:#eee;font-size:13px;">'+panelEsc(user.displayName||user.email||'User')+'</div><div style="color:#666;font-size:11px;">'+panelEsc(user.email||'')+'</div></div></div>'
-      +'<button class="btn-secondary" style="font-size:12px;" data-sd-click="firebase-sign-out">Sign Out</button>';
-    if (navigator.onLine && onlineSection) onlineSection.style.display='block';
-    if (offlineSection) offlineSection.style.display = navigator.onLine ? 'none' : 'block';
-    window._loadCloudProjects();
-  } else {
-    authSection.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px;">'
-      +'<input id="hs-email" type="email" placeholder="Email" style="background:#111;border:1px solid #555;color:#eee;padding:7px;border-radius:4px;font-size:13px;"/>'
-      +'<input id="hs-pass" type="password" placeholder="Password" style="background:#111;border:1px solid #555;color:#eee;padding:7px;border-radius:4px;font-size:13px;"/>'
-      +'<div style="display:flex;gap:8px;">'
-      +'<button class="btn-primary" style="flex:1;font-size:12px;" data-sd-click="hs-sign-in">Sign In</button>'
-      +'<button class="btn-toolbar" style="flex:1;font-size:12px;" data-sd-click="hs-sign-up">Sign Up</button>'
-      +'<button class="btn-toolbar" style="flex:1;font-size:12px;" data-sd-click="firebase-google">Google</button>'
-      +'</div>'
-      +'<div id="hs-auth-err" style="font-size:11px;color:#ff4444;min-height:16px;"></div>'
-      +'</div>';
-    if (onlineSection) onlineSection.style.display='none';
-  }
-};
-
-window._hsSignIn = async () => {
-  const e=document.getElementById('hs-email')?.value, p=document.getElementById('hs-pass')?.value;
-  const err = document.getElementById('hs-auth-err');
-  try { await window.firebaseAuth?.signIn(e,p); } catch(ex) { if(err) err.textContent=ex.message; }
-};
-window._hsSignUp = async () => {
-  const e=document.getElementById('hs-email')?.value, p=document.getElementById('hs-pass')?.value;
-  const err = document.getElementById('hs-auth-err');
-  try { await window.firebaseAuth?.signUp(e,p,''); } catch(ex) { if(err) err.textContent=ex.message; }
-};
-
-if (window.firebaseAuth) window.firebaseAuth.onAuthStateChanged(updateAuth);
-else updateAuth(null);
-<\/script>`;
+`;
   }
 
   /* ── Settings ─────────────────────────────────────────────────── */
@@ -694,10 +743,18 @@ else updateAuth(null);
   </div>
 
   <div class="control-section">
+    <h3>↩ Recovery</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <p style="font-size:11px;color:#666;margin:0;">Restore an earlier autosave snapshot. Recovery lists the last 20 snapshots saved on this device.</p>
+      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="show-recovery">↩ View autosave snapshots</button>
+    </div>
+  </div>
+
+  <div class="control-section">
     <h3>🗑 Clear Data</h3>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-logs">🧹 Clear Logs</button>
-      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-autosave">🗑 Clear Autosave</button>
+      <button class="btn-secondary" style="font-size:12px;text-align:left;" data-sd-click="clear-autosave">🗑 Clear Autosave &amp; Local Saves</button>
       <button class="btn-secondary" style="font-size:12px;color:#ff4444;text-align:left;" data-sd-click="clear-all-data">⚠ Clear All Local Data</button>
     </div>
   </div>
@@ -714,69 +771,7 @@ else updateAuth(null);
   </div>
 </div>
 
-<script>
-window._saveSettings = () => {
-  const snap = parseInt(document.getElementById('settings-snap')?.value) || 1000;
-  if (window.timelineEditor) { window.timelineEditor._snapMs = snap; }
-  if (window.state?.project?.config) window.state.project.config.snapMs = snap;
-  localStorage.setItem('showduino_settings', JSON.stringify({ snap }));
-  const targetInput = document.getElementById('settings-showduino-target');
-  if (targetInput && window.ShowduinoDeploy?.setConfiguredTarget) {
-    try {
-      const target = window.ShowduinoDeploy.setConfiguredTarget(targetInput.value);
-      if (window.api?.setBaseURL && target) window.api.setBaseURL(target);
-    } catch (error) {
-      alert(error.message);
-      return;
-    }
-  }
-  alert('Settings saved!');
-};
-
-window._testShowduinoTarget = async () => {
-  const input = document.getElementById('settings-showduino-target');
-  const status = document.getElementById('settings-showduino-target-status');
-  if (!input || !status || !window.ShowduinoDeploy) return;
-  try {
-    const target = window.ShowduinoDeploy.normaliseTarget(input.value);
-    if (input.value.trim() && !target) throw new Error('Enter a valid hostname or IP address.');
-    window.ShowduinoDeploy.setConfiguredTarget(input.value);
-    status.style.color = '#888';
-    status.textContent = 'Looking for Showduino…';
-    const found = await window.ShowduinoDeploy.findLocalShowduino();
-    if (!found) throw new Error('No Showduino answered at that address.');
-    if (window.api?.setBaseURL) window.api.setBaseURL(found.baseUrl);
-    status.style.color = '#00ffcc';
-    status.textContent = 'Connected: ' + found.baseUrl + (found.importCapable ? ' · P4 timeline ready' : ' · Showduino found');
-  } catch (error) {
-    status.style.color = '#ff6666';
-    status.textContent = error.message;
-  }
-};
-
-setTimeout(() => {
-  const input = document.getElementById('settings-showduino-target');
-  const status = document.getElementById('settings-showduino-target-status');
-  const target = window.ShowduinoDeploy?.getConfiguredTarget?.() || '';
-  if (input) input.value = target;
-  if (status && target) status.textContent = 'Saved target: ' + target;
-}, 0);
-window._clearLogs = () => {
-  if (window.state) window.state.logs = [];
-  document.querySelector('.terminal-output').innerHTML = '';
-  alert('Logs cleared.');
-};
-window._clearAutosave = () => {
-  localStorage.removeItem('showduino_current_project');
-  alert('Autosave cleared.');
-};
-window._clearAllData = () => {
-  if (!confirm('Clear ALL local data? This cannot be undone.')) return;
-  localStorage.clear();
-  alert('All local data cleared. Refreshing…');
-  setTimeout(() => location.reload(), 500);
-};
-<\/script>`;
+`;
   }
 
   /* ── Help ─────────────────────────────────────────────────────── */
@@ -860,6 +855,93 @@ window._clearAllData = () => {
     </div>
   </div>
 </div>`;
+  }
+
+  // W02: per-panel DOM wiring, run AFTER loadPanel() injects the panel HTML.
+  // This replaces the side-effects that used to run inside the embedded
+  // <script> blocks (which never executed). It is idempotent per open: the
+  // playback timecode interval is stored on the instance and cleared before
+  // a new one is started, so reopening Playback does not stack intervals.
+  bindPanel(panelName) {
+    if (panelName === 'live-control') {
+      [1, 2].forEach(line => {
+        const el = document.getElementById('led'+line+'-brightness');
+        const vl = document.getElementById('led'+line+'-bright-val');
+        if (el && vl) { el.addEventListener('input', () => { vl.textContent = el.value; }); }
+      });
+      const volEl = document.getElementById('audio-volume');
+      const volVal = document.getElementById('audio-vol-val');
+      if (volEl && volVal) volEl.addEventListener('input', () => { volVal.textContent = volEl.value + '%'; });
+      (async () => {
+        try {
+          const res = await window.api?.listAudioFiles();
+          const files = res?.files || [];
+          const sel = document.getElementById('audio-file-select');
+          if (sel && files.length) {
+            files.forEach(f => {
+              const opt = document.createElement('option');
+              opt.value = typeof f === 'string' ? f : f.name;
+              opt.textContent = opt.value;
+              sel.appendChild(opt);
+            });
+          }
+        } catch(_) {}
+      })();
+    }
+    if (panelName === 'playback') {
+      // W65: the timecode timer is owned by window._playbackInterval and
+      // cleared before a new one starts, so reopening Playback cannot leak
+      // a 100 ms timer. _clearPlaybackInterval() (module scope) clears it.
+      if (window._playbackInterval) { clearInterval(window._playbackInterval); window._playbackInterval = null; }
+      window._playbackInterval = setInterval(() => {
+        const ph = window.state?.playhead || 0;
+        const el = document.getElementById('pb-timecode');
+        if (el) {
+          const min = Math.floor(ph/60000).toString().padStart(2,'0');
+          const sec = Math.floor((ph%60000)/1000).toString().padStart(2,'0');
+          const ms  = Math.floor(ph%1000).toString().padStart(3,'0');
+          el.textContent = min + ':' + sec + '.' + ms;
+        }
+      }, 100);
+    }
+    if (panelName === 'devices') {
+      window._refreshDevices();
+    }
+    if (panelName === 'hauntsync') {
+      // W51: Supabase is the live auth/cloud path (Firebase retired, W04).
+      // Sign-in lives on the Account page; the panel shows the signed-in
+      // user (or that message) and the cloud list — never a Firebase form.
+      const authSection = document.getElementById('hauntsync-auth-content');
+      const onlineSection = document.querySelector('.hauntsync-online');
+      const offlineSection = document.querySelector('.hauntsync-offline');
+      const updateAuth = (user) => {
+        if (!authSection) return;
+        if (user) {
+          authSection.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#444;display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div><div><div style="color:#eee;font-size:13px;">'+panelEsc(user.user_metadata?.display_name || user.displayName || user.email || 'User')+'</div><div style="color:#666;font-size:11px;">'+panelEsc(user.email||'')+'</div></div></div>'
+            +'<button class="btn-secondary" style="font-size:12px;" data-sd-click="supabase-sign-out">Sign Out</button>';
+          if (navigator.onLine && onlineSection) onlineSection.style.display='block';
+          if (offlineSection) offlineSection.style.display = navigator.onLine ? 'none' : 'block';
+          window._loadCloudProjects();
+        } else {
+          authSection.innerHTML = '<p class="muted">Sign-in lives on the Account page (Supabase Auth). Firebase sign-in was removed — it is not configured on this site.</p>';
+          if (onlineSection) onlineSection.style.display='none';
+        }
+      };
+      if (window.ShowduinoSupabase) {
+        window.ShowduinoSupabase.onAuthChanged(updateAuth);
+        window.ShowduinoSupabase.getCurrentUser().then(updateAuth).catch(() => updateAuth(null));
+      } else updateAuth(null);
+    }
+    if (panelName === 'settings') {
+      setTimeout(() => {
+        if (window._loadSettings) window._loadSettings();
+        const input = document.getElementById('settings-showduino-target');
+        const status = document.getElementById('settings-showduino-target-status');
+        const target = window.ShowduinoDeploy?.getConfiguredTarget?.() || '';
+        if (input) input.value = target;
+        if (status && target) status.textContent = 'Saved target: ' + target;
+      }, 0);
+    }
   }
 
   /* ── Helpers ──────────────────────────────────────────────────── */

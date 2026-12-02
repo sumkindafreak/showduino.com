@@ -1,5 +1,11 @@
 # 🚀 Showduino Website Deployment Package
 
+**Host (Toby's decision, 2026-12-02, W04): GitHub Pages serves the site from
+`main`; Cloudflare provides the address/DNS for `show-duino.com`. Cloudflare
+Pages is not used. Firebase Hosting is retired (see
+`archive/firebase-hosting-retired-2026-12-02/README.md`). Source of truth:
+`DEPLOY.md`. No paid service is currently offered.**
+
 ## Quick Start (Choose One Method)
 
 ### ⚡ Method 1: Double-Click Deployment (Windows)
@@ -35,8 +41,6 @@ git push origin main
 
 - **DEPLOYMENT_SUMMARY.md** - Complete overview of what's included
 - **DEPLOY.md** - Detailed deployment instructions
-- **FIREBASE_SETUP.md** - Set up cloud features
-- **PAYPAL_SETUP.md** - Set up subscriptions
 - **README.md** - General project information
 
 ---
@@ -46,8 +50,6 @@ git push origin main
 - ✅ 3 HTML pages (Landing, Studio, HauntSync)
 - ✅ Complete CSS styling
 - ✅ 14 JavaScript modules
-- ✅ Firebase integration (ready to configure)
-- ✅ PayPal integration (ready to configure)
 - ✅ Full documentation
 - ✅ Deployment scripts
 

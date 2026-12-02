@@ -266,9 +266,14 @@
     });
   };
 
-  document.addEventListener('keydown', (event) => {
-    const editor = window.timelineEditor;
-    if (!editor || event.target.matches('input, textarea, select')) return;
+  // W03: no document listener here any more (this one was even capture-phase,
+  // so it ran before the other two). The single dispatcher in js/timeline.js
+  // _bindGlobalKeys() calls this handler with the editor. Returns true when
+  // the key was handled. Delete/Backspace is only claimed for a multi-selection
+  // (size > 1); a single-clip Delete is owned by the core handler.
+  window.__timelineMixerKeys = (event, editor) => {
+    editor = editor || window.timelineEditor;
+    if (!editor) return false;
     editor._ensureMixerState();
 
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
@@ -283,6 +288,9 @@
       event.preventDefault(); editor._nudgeMixerSelection(event.shiftKey ? 1000 : 100);
     } else if (event.key === 'ArrowLeft' && editor._mixerSelectedIds.size) {
       event.preventDefault(); editor._nudgeMixerSelection(event.shiftKey ? -1000 : -100);
+    } else {
+      return false;
     }
-  }, true);
+    return true;
+  };
 })();

@@ -1,12 +1,15 @@
 /* Showduino public identity — stage lights, theatre-black and signal green.
    Presentation only: no controller state, safety, network or runtime logic. */
+/* W53: --site-blue removed here — it is defined once in css/site-tokens.css
+   (#68d8ff). The rest of this block is the stage theme's own palette and
+   stays until the theme is moved to a [data-theme] override in tokens. */
 :root{
   --site-bg:#050806;--site-bg-soft:#090f0a;--site-panel:#101811;
   --site-panel-soft:#152117;--site-panel-strong:#1c2a1e;
   --site-border:#28422d;--site-border-bright:#436a45;
   --site-text:#f7fff4;--site-muted:#b5c6b3;
   --site-accent:#73ff40;--site-accent-soft:rgba(115,255,64,.12);
-  --site-blue:#a5fcb1;--site-shadow:0 24px 62px rgba(0,0,0,.46);
+  --site-shadow:0 24px 62px rgba(0,0,0,.46);
 }
 html{scroll-padding-top:5.2rem}
 body{

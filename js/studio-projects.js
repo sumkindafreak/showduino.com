@@ -5,12 +5,61 @@
   const PROJECT_INDEX_KEY = 'showduino_local_projects';
   const PROJECT_DATA_PREFIX = 'showduino_project_';
   const ACTIVE_PROJECT_KEY = 'showduino_active_project_id';
-  const AUTOSAVE_INTERVAL_MS = 1500;
+  // W10: revision is bumped on every local persist. A stored revision newer
+  // than the in-memory one means another tab saved first — autosave must not
+  // clobber it. W14: wipe flag + autosave pause.
+  const WIPE_PENDING_KEY = 'showduino_wipe_pending';
+  let autosavePaused = false;
+  let autosaveBackoffUntil = 0;
 
   let currentUser = null;
   let pendingCloudOpenHandled = false;
   let lastAutosavePayload = '';
   let autosaveTimer = 0;
+
+  // W32: one settings owner. Theme via body class; ONE autosave timer honouring
+  // the stored interval (milliseconds, matching the Settings panel options
+  // 10000/30000/60000/0). The timer calls autosaveCurrentProject('timer') —
+  // the conflict-aware canonical autosave (W10/W13/W14) — never a second
+  // save path. The app.js snapshot timer follows the same setting through
+  // window._restartAppAutosave; the Timeline 30 s timer was retired (W32).
+  // NOTE: no .theme-* rules exist in css/ yet, so the body class is stored
+  // and set but currently has no visual effect — a theme-CSS follow-up.
+  const ShowduinoSettings = (() => {
+    const KEY = 'showduino_settings';
+    const DEFAULTS = { theme: 'dark', autosave: '30000', snap: '1000', deployTarget: '' };
+    function load() {
+      try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; }
+      catch { return { ...DEFAULTS }; }
+    }
+    function autosaveMs() {
+      const ms = Number(load().autosave);
+      return Number.isFinite(ms) && ms > 0 ? ms : 0;
+    }
+    function snapMs() { return Number(load().snap) || 1000; }
+    function apply(settings) {
+      document.body.classList.remove('theme-dark', 'theme-darker', 'theme-light');
+      document.body.classList.add('theme-' + (settings.theme || 'dark'));
+      // Push the snap to an already-constructed Timeline (timeline.js loads
+      // before this file, so the constructor cannot see the setting yet).
+      if (window.timelineEditor && typeof window.timelineEditor.setSnapMs === 'function') {
+        window.timelineEditor.setSnapMs(Number(settings.snap) || 1000);
+      }
+      restartAutosave(settings);
+    }
+    function restartAutosave(settings) {
+      if (autosaveTimer) { window.clearInterval(autosaveTimer); autosaveTimer = 0; }
+      if (autosavePaused) return; // W10: a paused autosave stays paused until resumed.
+      const ms = settings ? (Number(settings.autosave) || 0) : autosaveMs();
+      if (!ms || ms <= 0) return; // '0' disables autosave
+      autosaveTimer = window.setInterval(() => autosaveCurrentProject('timer'), ms);
+      // The app.js snapshot timer follows the same setting (W32).
+      if (window._restartAppAutosave) window._restartAppAutosave();
+    }
+    return { load, apply, snapMs, autosaveMs, restartAutosave };
+  })();
+  window.ShowduinoSettings = ShowduinoSettings;
+  ShowduinoSettings.apply(ShowduinoSettings.load());
 
   function getState() { return window.state || null; }
 
@@ -154,6 +203,10 @@
       assets: Array.isArray(safeProject.assets) ? safeProject.assets : [],
       metadata: safeProject.metadata && typeof safeProject.metadata === 'object' ? safeProject.metadata : {}
     };
+    // W10: every project carries a revision (0 for legacy saves that lack one).
+    normalised.project.revision = Number.isFinite(Number(normalised.project.revision))
+      ? Math.max(0, Math.floor(Number(normalised.project.revision))) : 0;
+    normalised.project.updatedAt = normalised.project.updatedAt || now;
     if (window.ShowduinoPackage) window.ShowduinoPackage.ensurePackageMetadata(normalised);
     else normalised.package = { format: 'showduino-production', version: 1 };
     return normalised;
@@ -210,33 +263,152 @@
     return state.project;
   }
 
+  // W13: quota-aware local writes. Prune old autosave/snapshot keys BEFORE
+  // writing (the old code pruned only after a write that can throw), and on
+  // failure report loudly instead of swallowing the error.
+  function pruneAutosaveKeys() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('autosave_') || key === 'showduino_current_project')) keys.push(key);
+      }
+      // Keep the newest 19 snapshots; the pending write is the 20th.
+      keys.sort().reverse();
+      keys.slice(19).forEach((key) => { try { localStorage.removeItem(key); } catch (_) {} });
+    } catch (_) {}
+  }
+
+  function reportSaveFailure(error) {
+    const message = `Could not save this show on this device (${error?.name || 'storage error'}). ` +
+      'Free space or export a .shdo backup — edits are NOT being saved.';
+    const stateEl = document.getElementById('studio-save-state');
+    if (stateEl) { stateEl.textContent = 'Save failed — storage full'; stateEl.setAttribute('data-save-state', 'error'); }
+    notify(message, 'ERR');
+    window.dispatchEvent(new CustomEvent('showduino:project-save-failed', {
+      detail: { error: String(error?.message || error) }
+    }));
+    autosaveBackoffUntil = Date.now() + 30000;
+  }
+
+  function writeLocalWithQuota(key, payload) {
+    pruneAutosaveKeys();
+    try {
+      localStorage.setItem(key, payload);
+      return true;
+    } catch (error) {
+      if (error?.name === 'QuotaExceededError' || error?.code === 22) {
+        // One more attempt after an aggressive prune, then report.
+        try {
+          const keys = [];
+          for (let i = 0; i < localStorage.length; i += 1) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('autosave_')) keys.push(k);
+          }
+          keys.forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
+          localStorage.setItem(key, payload);
+          return true;
+        } catch (retryError) { reportSaveFailure(retryError); return false; }
+      }
+      reportSaveFailure(error);
+      return false;
+    }
+  }
+
   function persistLocal(project, touchUpdatedAt = true) {
     if (!project?.project?.id) return null;
+    // W10: the revision is the conflict signal. It is bumped on every persist
+    // (local or cloud-bound) so a newer stored copy is always detectable.
+    project.project.revision = (Number(project.project.revision) || 0) + 1;
     if (touchUpdatedAt) project.project.updatedAt = new Date().toISOString();
     const payload = JSON.stringify(project);
-    localStorage.setItem(`${PROJECT_DATA_PREFIX}${project.project.id}`, payload);
-    rememberActiveProject(project);
-    updateProjectIndex(project);
+    // W13: quota-aware write. A failed write no longer throws out of
+    // persistLocal() into a Timeline edit handler.
+    if (!writeLocalWithQuota(`${PROJECT_DATA_PREFIX}${project.project.id}`, payload)) return null;
+    try { rememberActiveProject(project); } catch (error) { reportSaveFailure(error); return null; }
+    try { updateProjectIndex(project); } catch (error) { reportSaveFailure(error); return null; }
     lastAutosavePayload = payload;
     return project;
+  }
+
+  // W10: read the stored revision of a project without touching the index.
+  function readStoredRevision(projectId) {
+    try {
+      const raw = localStorage.getItem(`${PROJECT_DATA_PREFIX}${projectId}`);
+      if (!raw) return null;
+      const stored = JSON.parse(raw);
+      const revision = Number(stored?.project?.revision);
+      return Number.isFinite(revision) ? revision : 0;
+    } catch (_) { return null; }
+  }
+
+  function setSaveState(text, state) {
+    const el = document.getElementById('studio-save-state');
+    if (el) { el.textContent = text; el.setAttribute('data-save-state', state); }
+  }
+
+  // W10: another tab saved a newer revision. Pause autosave, tell the user,
+  // and offer the three-way choice. Nothing is overwritten from here.
+  function reportSaveConflict(project, storedRevision) {
+    const mine = Number(project?.project?.revision) || 0;
+    setSaveState('Save conflict — another tab has a newer copy', 'conflict');
+    notify(`Save conflict: another tab saved revision ${storedRevision} (this tab has ${mine}). Autosave is paused.`, 'ERR');
+    window.dispatchEvent(new CustomEvent('showduino:project-conflict', {
+      detail: { projectId: project.project.id, mine, theirs: storedRevision }
+    }));
+    const choice = window.confirm(
+      'Another tab saved a newer copy of this show.\n\n' +
+      'OK = Load their copy (your edits in this tab stay in memory; use "Save as copy" from Projects if you need them).\n' +
+      'Cancel = Keep editing here (autosave stays paused until you save).');
+    if (choice) {
+      loadLocalProject(project.project.id);
+      resumeAutosave();
+    }
+    // Cancel: the user keeps editing; autosave stays paused. They can resume
+    // by saving explicitly (saveCurrentProject forces a new revision) or by
+    // choosing "Save as copy" (importProject copy path) from the Projects panel.
+  }
+
+  function pauseAutosave() {
+    autosavePaused = true;
+    if (autosaveTimer) { window.clearInterval(autosaveTimer); autosaveTimer = 0; }
+  }
+
+  function resumeAutosave() {
+    autosavePaused = false;
+    ShowduinoSettings.restartAutosave();
   }
 
   function autosaveCurrentProject(reason = 'timer') {
     const state = getState();
     const project = state?.project;
     if (!project?.project?.id) return false;
+    // W10 (minimum fix): never let the 1.5 s autosave write over a newer
+    // stored copy. W14: honour the pause and the wipe flag.
+    if (autosavePaused || sessionStorage.getItem(WIPE_PENDING_KEY)) return false;
+    if (Date.now() < autosaveBackoffUntil) return false;
+    const storedRevision = readStoredRevision(project.project.id);
+    if (storedRevision !== null && storedRevision > (Number(project.project.revision) || 0)) {
+      pauseAutosave();
+      reportSaveConflict(project, storedRevision);
+      return false;
+    }
 
     try {
       const currentPayload = JSON.stringify(project);
       if (currentPayload === lastAutosavePayload) return false;
       persistLocal(project, true);
+      autosaveBackoffUntil = 0;
+      setSaveState('Saved', 'saved');
       updateStudioTitle(project);
       window.dispatchEvent(new CustomEvent('showduino:project-autosaved', {
         detail: { project, reason }
       }));
       return true;
     } catch (error) {
-      console.warn('[Studio Projects] Autosave failed', error);
+      // W13: surface the failure in the header Save button state (via
+      // reportSaveFailure), not only the console. Backoff is set there.
+      reportSaveFailure(error);
       return false;
     }
   }
@@ -274,6 +446,43 @@
     }
 
     return null;
+  }
+
+  // W14: delete a local show without autosave resurrecting it.
+  async function deleteLocalProject(projectId, options) {
+    const id = String(projectId || '').trim();
+    if (!id) throw new Error('No project selected.');
+    const state = getState();
+    const isOpen = state?.project?.project?.id === id;
+    if (isOpen && !options?.force) {
+      throw new Error('This show is open. Close it or open another show before deleting it.');
+    }
+    if (isOpen) {
+      // Pause autosave and replace the open show BEFORE removing any keys,
+      // or the 1.5 s autosave re-creates the key, index entry and active id.
+      pauseAutosave();
+      state.project = normaliseProject({});
+      persistLocal(state.project, false);
+      updateStudioTitle(state.project);
+    }
+    try { localStorage.removeItem(`${PROJECT_DATA_PREFIX}${id}`); } catch (_) {}
+    writeProjectIndex(readProjectIndex().filter((item) => String(item.id) !== id));
+    try {
+      if (String(localStorage.getItem(ACTIVE_PROJECT_KEY) || '').trim() === id) {
+        localStorage.removeItem(ACTIVE_PROJECT_KEY);
+      }
+    } catch (_) {}
+    // W14: offer the cloud delete (Supabase deleteProject() existed with no
+    // Studio caller). The caller confirms with the user first.
+    if (options?.cloud && cloudEnabled() && currentUser &&
+        typeof window.ShowduinoSupabase.deleteProject === 'function' &&
+        window.confirm('Also delete the cloud copy of this show?')) {
+      await window.ShowduinoSupabase.deleteProject(id);
+    }
+    if (isOpen) resumeAutosave();
+    notify(`Deleted show: ${id}`, 'INFO');
+    window.dispatchEvent(new CustomEvent('showduino:project-deleted', { detail: { projectId: id } }));
+    return true;
   }
 
   async function saveCurrentProject(options) {
@@ -442,14 +651,28 @@
     });
   }
 
-  function startAutosave() {
-    if (autosaveTimer) window.clearInterval(autosaveTimer);
-    autosaveTimer = window.setInterval(() => autosaveCurrentProject('timer'), AUTOSAVE_INTERVAL_MS);
+  // W10/W14: the beforeunload/pagehide handlers are named so the wipe path
+  // can rely on the pause flag instead of deregistering listeners mid-unload.
+  function handlePagehideAutosave() { autosaveCurrentProject('pagehide'); }
+  function handleBeforeUnloadAutosave() { autosaveCurrentProject('beforeunload'); }
 
-    window.addEventListener('pagehide', () => autosaveCurrentProject('pagehide'));
-    window.addEventListener('beforeunload', () => autosaveCurrentProject('beforeunload'));
+  function startAutosave() {
+    ShowduinoSettings.restartAutosave();
+
+    window.addEventListener('pagehide', handlePagehideAutosave);
+    window.addEventListener('beforeunload', handleBeforeUnloadAutosave);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') autosaveCurrentProject('hidden');
+    });
+    // W10: another tab writing the open show's key re-checks the revision on
+    // the next tick instead of yanking the project out from under the user.
+    // (A tab's own writes do not fire 'storage' in that tab, so no loop.)
+    window.addEventListener('storage', (event) => {
+      if (!event.key || !event.key.startsWith(PROJECT_DATA_PREFIX)) return;
+      const state = getState();
+      const id = state?.project?.project?.id;
+      if (!id || event.key !== `${PROJECT_DATA_PREFIX}${id}`) return;
+      autosaveCurrentProject('storage-event');
     });
   }
 
@@ -472,6 +695,22 @@
       });
     }
 
+    // W14: a wipe requested by "Clear All Data" survives the reload. The flag
+    // lives in sessionStorage (localStorage.clear() would erase it). Skip the
+    // restore, clear the flag, and start from a fresh project.
+    if (sessionStorage.getItem(WIPE_PENDING_KEY)) {
+      sessionStorage.removeItem(WIPE_PENDING_KEY);
+      try {
+        const project = ensureProject();
+        persistLocal(project, false);
+      } catch (error) {
+        console.warn('[Studio Projects]', error);
+      }
+      initialiseAuth();
+      startAutosave();
+      return;
+    }
+    migrateLegacyProjectKeysOnce();
     // Restore synchronously before the phone builder's DOMContentLoaded handler
     // runs, so returning to Studio immediately shows the last working show.
     const restored = restoreLastLocalProject();
@@ -488,9 +727,61 @@
     startAutosave();
   }
 
+
+  // W34: the ONE Ctrl+S handler. Silent save; rename is a separate explicit
+  // action via the show-name control, never a prompt inside Ctrl+S.
+  // The Timeline's own Ctrl+S branch was removed (js/timeline.js) so this
+  // cannot double-save. The input/textarea/select guard mirrors the
+  // Timeline dispatcher: Ctrl+S inside a text field must not hijack typing.
+  if (!window.__showduinoCtrlSInstalled) {
+    window.__showduinoCtrlSInstalled = true;
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || event.target.tagName === 'SELECT')) return;
+        event.preventDefault();
+        saveCurrentProject({ silent: true }).catch((error) => notify(error.message, 'ERR'));
+      }
+    });
+  }
+
+  // W36: one-time migration. The canonical families (showduino_project_<id>,
+  // showduino_local_projects, showduino_active_project_id) are already the
+  // only writers (persistLocal/readProjectIndex, W09/W13) — no second
+  // persistence module was added. This imports any orphan
+  // showduino_project_<id> key never indexed, and removes legacy project_<id>
+  // / showduino_current_project keys left by older builds.
+  function migrateLegacyProjectKeysOnce() {
+    try {
+      if (localStorage.getItem('showduino_migrated_orphans_v1')) return;
+      const index = readProjectIndex();
+      const known = new Set(index.map((item) => String(item.id)));
+      const doomed = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (key.startsWith(PROJECT_DATA_PREFIX)) {
+          const id = key.slice(PROJECT_DATA_PREFIX.length);
+          if (id && !known.has(id)) {
+            let name = 'Untitled Show';
+            try { name = JSON.parse(localStorage.getItem(key)).project?.name || name; } catch (_) {}
+            index.push({ id, name, updatedAt: Date.now() });
+          }
+        } else if (key.startsWith('project_') || key === 'showduino_current_project') {
+          doomed.push(key);
+        }
+      }
+      writeProjectIndex(index);
+      doomed.forEach((key) => { try { localStorage.removeItem(key); } catch (_) {} });
+      localStorage.setItem('showduino_migrated_orphans_v1', '1');
+    } catch (_) {}
+  }
+
   window.ShowduinoProjects = Object.freeze({
     saveCurrentProject,
     autosaveCurrentProject,
+    pauseAutosave,
+    resumeAutosave,
+    deleteLocalProject,
     restoreLastLocalProject,
     loadLocalProject,
     loadCloudProject,

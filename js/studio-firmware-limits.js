@@ -168,12 +168,23 @@
       estimatedCues += clip?.command ? 1 : (CUES_PER_CLIP[type] || 1);
       if (type === 'pixel' && !clip?.command) {
         const device = String(clip?.targetDeviceId || action?.targetDeviceId || '(unbound)');
-        pixelSlots[device] = (pixelSlots[device] || 0) + 1;
+        // W11: count distinct segments, not clips. Authored segments count
+        // by value; unauthored clips share the auto-assigned pool and count
+        // once per device here (the allocator assigns real slots at deploy
+        // time). Time-overlap-aware counting is a future refinement, not
+        // part of this patch.
+        const authored = (typeof window !== 'undefined'
+          ? window.ShowduinoPixelAuthoring?.authoredSegment?.(action?.params || clip?.params || {}, null)
+          : null);
+        const key = device + ':' + (Number.isFinite(authored) && authored !== null ? `seg${authored}` : 'auto');
+        if (!pixelSlots[device]) pixelSlots[device] = new Set();
+        pixelSlots[device].add(key);
       }
     });
-    Object.entries(pixelSlots).forEach(([device, count]) => {
+    Object.entries(pixelSlots).forEach(([device, segments]) => {
+      const count = segments instanceof Set ? segments.size : segments;
       if (count > LIMITS.pixelClipsPerDevice) {
-        add('pixelSlots', `pixel device "${device}"`, `${count} pixel cues target "${device}"; the P4 has ${LIMITS.pixelClipsPerDevice} segment slots per pixel device. Move some cues to another pixel device or combine effects.`);
+        add('pixelSlots', `pixel device "${device}"`, `${count} distinct pixel segments target "${device}"; the P4 has ${LIMITS.pixelClipsPerDevice} segment slots per pixel device. Move some cues to another pixel device or combine effects.`);
       }
     });
     if (estimatedCues > LIMITS.cues) add('cues', 'show', `About ${estimatedCues} runtime cues; the P4 holds up to ${LIMITS.cues}.`);

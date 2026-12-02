@@ -21,7 +21,7 @@ class TimelineEditor {
     this._log      = log || console.log;
     this._el       = null;       // root .timeline-editor element
     this._pxPerMs  = 0.1;        // default zoom
-    this._snapMs   = 1000;
+    this._snapMs   = (window.ShowduinoSettings ? ShowduinoSettings.snapMs() : 1000);
     this._snapEnabled = true;
     this._gridEnabled = true;
     this._selectedClipId = null;
@@ -35,6 +35,12 @@ class TimelineEditor {
     this._dragState = null;
     this._resizeState = null;
     this._markerDragState = null;
+    // W03: re-init guards. init() runs on every Timeline open (app.js calls
+    // timelineEditor.init() each time loadPanel('timeline-editor') runs), so
+    // anything registered here must be idempotent.
+    this._globalKeysBound = false;   // true once the document keydown listener exists
+    this._globalKeyHandler = null;   // stored so it can be removed exactly once
+    this._autosaveIntervalId = null; // stored so re-init can clear the old timer
     this._timelineWidth = 30000;  // default canvas width in ms
     this._trackHeight = 60;
     this._markerTrackHeight = 28;
@@ -59,8 +65,8 @@ class TimelineEditor {
     }
 
     this._render();
-    this._bindGlobalKeys();
-    this._startAutosave();
+    this._bindGlobalKeys(); // W03: no-op on re-init (guard flag inside)
+    this._startAutosave();  // W03: clears any previous interval before starting a new one
     this._log('TimelineEditor ready', 'INFO');
     window.timelineEditor = this;
   }
@@ -883,9 +889,35 @@ class TimelineEditor {
 
   /* ── Clip operations ─────────────────────────────────────────── */
 
+  // W66: clips on the same track must not overlap — playback order would be
+  // undefined and export would write both. Returns the overlapping clip, if any.
+  _clipsOverlap(trackId, startMs, durationMs, ignoreId = null) {
+    const endMs = startMs + durationMs;
+    return this._clips().find((c) => c.trackId === trackId && c.id !== ignoreId
+      && c.startMs < endMs && startMs < c.startMs + c.durationMs) || null;
+  }
+
+  // W66: reject with a message, or auto-shift to the end of the overlapping
+  // clip. Callers pass the candidate clip; returns the (possibly shifted) clip
+  // or null when rejected.
+  _resolveClipOverlap(trackId, startMs, durationMs, ignoreId = null) {
+    const clash = this._clipsOverlap(trackId, startMs, durationMs, ignoreId);
+    if (!clash) return { startMs, durationMs };
+    const shiftedStart = clash.startMs + clash.durationMs;
+    // Auto-shift keeps the create/drop gesture working; the toast tells the
+    // user the clip moved. Reject instead by returning null + alert() if the
+    // product decision changes.
+    this._showToast?.(`Clip moved to ${shiftedStart} ms — it overlapped "${clash.label || clash.type}".`);
+    return { startMs: shiftedStart, durationMs };
+  }
+
   _addClip(trackId, type, startMs = 0, durationMs = 5000) {
     this._pushUndo();
-    const clip = SHDOModel.createClip(trackId, type, startMs, durationMs);
+    // W66: both clip-create paths (dblclick and drop) call _addClip, so
+    // resolving here covers both. _duplicateClip places its copy exactly
+    // after the source and _splitClip cannot overlap by construction.
+    const placed = this._resolveClipOverlap(trackId, startMs, durationMs);
+    const clip = SHDOModel.createClip(trackId, type, placed.startMs, placed.durationMs);
     this._project().clips.push(clip);
     this._renderClip(clip);
     this._selectClip(clip.id);
@@ -1154,6 +1186,10 @@ class TimelineEditor {
     }
   }
 
+  // W32: the Settings panel owns the snap; the single owner (ShowduinoSettings)
+  // pushes changes here so a reload is not needed.
+  setSnapMs(ms) { this._snapMs = Number(ms) || 1000; }
+
   /* ── Zoom ────────────────────────────────────────────────────── */
 
   _zoom(factor) {
@@ -1186,7 +1222,8 @@ class TimelineEditor {
     this._state.transport = 'playing';
     this._playStart = Date.now();
     this._playOffset = this._state.playhead;
-    document.getElementById('tl-play-btn').style.color = '#00ffcc';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '#00ffcc';
     if (window.appPlay) window.appPlay();
     this._tick();
     this._log('Playback started', 'INFO');
@@ -1197,7 +1234,8 @@ class TimelineEditor {
     this._playing = false;
     this._state.transport = 'paused';
     if (this._rafId) cancelAnimationFrame(this._rafId);
-    document.getElementById('tl-play-btn').style.color = '';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '';
     if (window.appPause) window.appPause();
     this._log('Playback paused', 'INFO');
   }
@@ -1206,7 +1244,8 @@ class TimelineEditor {
     this._playing = false;
     this._state.transport = 'stopped';
     if (this._rafId) cancelAnimationFrame(this._rafId);
-    document.getElementById('tl-play-btn').style.color = '';
+    const playBtn = document.getElementById('tl-play-btn');
+    if (playBtn) playBtn.style.color = '';
     if (window.appStop) window.appStop();
     this._log('Playback stopped', 'INFO');
   }
@@ -1349,6 +1388,10 @@ class TimelineEditor {
     if (!this._undoStack.length) return;
     this._redoStack.push(JSON.stringify(this._project()));
     this._state.project = JSON.parse(this._undoStack.pop());
+    // W62: the undo snapshot carries config.snapMs (whole-project JSON);
+    // _snapMs is instance state, so restore it or undo would leave the
+    // new snap applied to positions snapped under the old value.
+    if (this._state.project?.config?.snapMs) this._snapMs = this._state.project.config.snapMs;
     this._renderTracks();
     this._log('Undo', 'INFO');
   }
@@ -1357,90 +1400,132 @@ class TimelineEditor {
     if (!this._redoStack.length) return;
     this._undoStack.push(JSON.stringify(this._project()));
     this._state.project = JSON.parse(this._redoStack.pop());
+    // W62: see _undo — restore the snap that belongs to this snapshot.
+    if (this._state.project?.config?.snapMs) this._snapMs = this._state.project.config.snapMs;
     this._renderTracks();
     this._log('Redo', 'INFO');
   }
 
   /* ── Keyboard shortcuts ──────────────────────────────────────── */
 
+  // W03: ONE document keydown listener for the whole Timeline, installed once.
+  // It dispatches to the core handler, then to the fx-daw and mixer handlers
+  // (registered by js/timeline-fx-daw.js / js/timeline-mixer.js — see edits 5–6),
+  // and stops at the first handler that claims the key. Before this fix there
+  // were three independent document listeners (one per file, plus a fresh copy
+  // of the core one on every Timeline open), so Space/Delete/Ctrl+S fired N times.
   _bindGlobalKeys() {
-    document.addEventListener('keydown', e => {
+    if (this._globalKeysBound) return;
+    this._globalKeyHandler = (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-      if (e.code === 'Space')  { e.preventDefault(); this._playing ? this.pause() : this.play(); }
-      if (e.key === 'Delete' && this._selectedClipId) this._deleteClip(this._selectedClipId);
-      if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); }
-      if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); }
-      if (e.ctrlKey && e.key === 's') { e.preventDefault(); this._saveToLocalStorage(); if (window.saveProject) window.saveProject(); }
-      if (e.ctrlKey && e.key === '+') { e.preventDefault(); this._zoom(1.5); }
-      if (e.ctrlKey && e.key === '-') { e.preventDefault(); this._zoom(1/1.5); }
-    });
+      if (e.target?.matches?.('input, textarea, select')) return;
+      if (this._handleCoreKeys(e)) return;
+      if (typeof window.__timelineFxDawKeys === 'function' && window.__timelineFxDawKeys(e, this)) return;
+      if (typeof window.__timelineMixerKeys === 'function') window.__timelineMixerKeys(e, this);
+    };
+    document.addEventListener('keydown', this._globalKeyHandler);
+    this._globalKeysBound = true;
+  }
+
+  _unbindGlobalKeys() {
+    if (!this._globalKeysBound || !this._globalKeyHandler) return;
+    document.removeEventListener('keydown', this._globalKeyHandler);
+    this._globalKeyHandler = null;
+    this._globalKeysBound = false;
+  }
+
+  // Core Timeline keys. Returns true when the key was handled (dispatcher stops).
+  _handleCoreKeys(e) {
+    if (e.code === 'Space')  { e.preventDefault(); this._playing ? this.pause() : this.play(); return true; }
+    if (e.key === 'Delete' && this._selectedClipId) { this._deleteClip(this._selectedClipId); return true; }
+    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this._undo(); return true; }
+    if (e.ctrlKey && e.key === 'y') { e.preventDefault(); this._redo(); return true; }
+    if (e.ctrlKey && e.key === '+') { e.preventDefault(); this._zoom(1.5); return true; }
+    if (e.ctrlKey && e.key === '-') { e.preventDefault(); this._zoom(1/1.5); return true; }
+    return false;
   }
 
   /* ── Save / Load ─────────────────────────────────────────────── */
 
   _autosave() {
     if (!this._project()) return;
+    // W09/W13: write through the canonical local path, not the legacy
+    // 'showduino_current_project' snapshot key (which is no longer written
+    // anywhere after this patch; old values are pruned by W13). Quota
+    // failures are reported by ShowduinoProjects.
+    if (window.ShowduinoProjects?.autosaveCurrentProject) {
+      window.ShowduinoProjects.autosaveCurrentProject('timeline');
+      return;
+    }
     this._project().project.updatedAt = new Date().toISOString();
-    localStorage.setItem('showduino_current_project', JSON.stringify(this._project()));
+    try {
+      localStorage.setItem(`showduino_project_${this._project().project.id}`, JSON.stringify(this._project()));
+    } catch (error) {
+      this._log(`Autosave failed: ${error.message}`, 'ERR');
+    }
   }
 
   _startAutosave() {
-    const saved = localStorage.getItem('showduino_current_project');
-    if (saved) {
-      try {
-        const p = JSON.parse(saved);
-        if (SHDOModel.validate(p)) {
-          this._state.project = SHDOModel.migrate(p);
-          this._log('Restored project from autosave', 'INFO');
-        }
-      } catch (_) {}
-    }
-    setInterval(() => this._autosave(), 30000);
+    // W32: retired — the single settings-driven autosave timer lives in
+    // ShowduinoSettings (js/studio-projects.js) and calls
+    // ShowduinoProjects.autosaveCurrentProject('timer'). This 30 s timer
+    // duplicated it. The method stays (init still calls it) and clears any
+    // interval a previous init created. _autosave() itself stays as the
+    // _saveToLocalStorage() fallback below.
+    if (this._autosaveIntervalId !== null) { clearInterval(this._autosaveIntervalId); this._autosaveIntervalId = null; }
   }
 
   _saveToLocalStorage() {
+    // W09/W13: explicit save goes through the canonical path (index + active
+    // id + quota handling) instead of writing localStorage keys directly.
+    if (window.ShowduinoProjects?.saveCurrentProject) {
+      window.ShowduinoProjects.saveCurrentProject().then(() => {
+        this._log(`Project saved: ${this._project().project.name}`, 'INFO');
+        this._showToast('Project saved ✓');
+      }).catch((error) => {
+        this._log(`Save failed: ${error.message}`, 'ERR');
+        alert(`Could not save: ${error.message}`);
+      });
+      return;
+    }
     this._autosave();
-    const id = this._project().project.id;
-    localStorage.setItem(`showduino_project_${id}`, JSON.stringify(this._project()));
     this._log(`Project saved: ${this._project().project.name}`, 'INFO');
     this._showToast('Project saved ✓');
   }
 
   _exportJSON() {
-    const json = JSON.stringify(this._project(), null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = (this._project().project.name || 'project') + '.shdo';
-    a.click();
-    URL.revokeObjectURL(url);
+    // W12: Timeline export is the canonical SHDO v2 path. The old body wrote
+    // the raw internal project shape to a '.shdo' file — no toShdo(), no
+    // validateShdo(), no firmware-limits check — so validateShdo()/the P4
+    // refused it ('schema' missing).
+    if (!window.ShowduinoProjects?.exportCurrentProject) {
+      throw new Error('ShowduinoProjects is not loaded; export is unavailable.');
+    }
+    window.ShowduinoProjects.exportCurrentProject();
     this._log('Project exported', 'INFO');
   }
 
   _importJSON() {
+    // W12: Timeline import is the canonical SHDO v2 path. The old body
+    // parsed with only SHDOModel.validate() (no 5 MB limit, no
+    // assertImportableShape/assertSafeIdentifiers, no fromShdo()), so a
+    // valid canonical .shdo lost its node routing, audio filenames and
+    // pixel parameters on import.
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.shdo,.json';
-    input.addEventListener('change', () => {
+    input.addEventListener('change', async () => {
       const file = input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const p = JSON.parse(e.target.result);
-          if (!SHDOModel.validate(p)) throw new Error('Invalid project format');
-          this._pushUndo();
-          this._state.project = SHDOModel.migrate(p);
-          this._render();
-          this._log(`Project imported: ${p.project.name}`, 'INFO');
-          this._showToast('Project imported ✓');
-        } catch (err) {
-          this._log(`Import failed: ${err.message}`, 'ERR');
-          alert('Invalid .shdo file: ' + err.message);
-        }
-      };
-      reader.readAsText(file);
+      try {
+        await window.ShowduinoProjects.importProject(file);
+        this._render();
+        this._log(`Project imported: ${this._state.project?.project?.name || ''}`, 'INFO');
+        this._showToast('Project imported ✓');
+      } catch (err) {
+        this._log(`Import failed: ${err.message}`, 'ERR');
+        alert(err.message);
+      }
     });
     input.click();
   }
@@ -1517,10 +1602,19 @@ class TimelineEditor {
         delBtn.textContent = '✕';
         delBtn.className = 'btn-secondary';
         delBtn.style.cssText = 'font-size:11px;padding:3px 6px;color:#ff4444;';
-        delBtn.addEventListener('click', () => {
-          if (confirm(`Delete "${p.project.name}"?`)) {
-            localStorage.removeItem(`showduino_project_${p.project.id}`);
+        delBtn.addEventListener('click', async () => {
+          const isOpen = this._state.project?.project?.id === p.project.id;
+          const promptText = isOpen
+            ? `Delete "${p.project.name}"? It is the open show. It will be closed first, and you will be offered the cloud delete.`
+            : `Delete "${p.project.name}"?`;
+          if (!confirm(promptText)) return;
+          try {
+            await window.ShowduinoProjects.deleteLocalProject(p.project.id, { force: isOpen, cloud: true });
+            this._render();
             row.remove();
+          } catch (error) {
+            this._log(`Delete failed: ${error.message}`, 'ERR');
+            alert(error.message);
           }
         });
         row.appendChild(info);

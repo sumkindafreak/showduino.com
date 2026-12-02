@@ -1,5 +1,12 @@
 # Showduino Website - Ready for GitHub Deployment
 
+**Host (Toby's decision, 2026-12-02, W04): GitHub Pages serves the site from
+`main`; Cloudflare provides the address/DNS for `show-duino.com`. Cloudflare
+Pages is not used. Firebase Hosting is retired (see
+`archive/firebase-hosting-retired-2026-12-02/README.md`). Source of truth:
+`DEPLOY.md`. No paid service is currently offered, so the Firebase/PayPal
+setup sections that used to be in this file have been removed.**
+
 ## 🎉 Your Website is Ready!
 
 All files have been organized and prepared for deployment to your GitHub repository at `https://github.com/sumkindafreak/showduino.com`
@@ -18,11 +25,6 @@ All files have been organized and prepared for deployment to your GitHub reposit
 ### JavaScript Modules (14 Files in js/ directory)
 All essential modules are included:
 - ✅ api.js - SUE device communication
-- ✅ firebase_config.js - Firebase setup
-- ✅ firebase_auth.js - User authentication  
-- ✅ firebase_sync.js - Cloud synchronization
-- ✅ paypal_config.js - PayPal setup
-- ✅ paypal_integration.js - Subscription handling
 - ✅ connection_detector.js - Network detection
 - ✅ shdo_model.js - Show data structure
 - ✅ timeline.js - Timeline editor (stub)
@@ -34,8 +36,6 @@ All essential modules are included:
 
 ### Documentation (5 Files)
 - **README.md** - Main documentation
-- **FIREBASE_SETUP.md** - Complete Firebase setup guide
-- **PAYPAL_SETUP.md** - PayPal integration instructions
 - **GITHUB_UPDATE_INSTRUCTIONS.md** - GitHub deployment help
 - **DEPLOY.md** - This deployment guide
 
@@ -107,24 +107,6 @@ Your site will be live at:
 - Subscription management
 - Multi-device support
 
-## 🔧 Optional Configuration
-
-### Firebase (For Cloud Features)
-After deployment, follow `FIREBASE_SETUP.md` to enable:
-- User accounts
-- Cloud project storage
-- Real-time sync
-- Community forum
-
-**To configure**: Edit `js/firebase_config.js` with your credentials.
-
-### PayPal (For Subscriptions)
-Follow `PAYPAL_SETUP.md` to enable:
-- Pro tier: $9.99/month
-- Enterprise tier: $29.99/month
-
-**To configure**: Edit `js/paypal_config.js` with your credentials.
-
 ## ✅ Pre-Deployment Checklist
 
 - [x] All HTML files included
@@ -133,8 +115,6 @@ Follow `PAYPAL_SETUP.md` to enable:
 - [x] Documentation complete
 - [x] Mobile responsive design
 - [x] Offline support enabled
-- [x] Firebase integration ready
-- [x] PayPal integration ready
 
 ## 🎯 Your Logos
 
@@ -169,11 +149,7 @@ Your website works on:
 - Documentation files
 
 **Keep Private:**
-- Firebase API keys (after you add them)
-- PayPal Client IDs (after you add them)
 - User data and credentials
-
-**Note**: The template files include placeholders like `YOUR_API_KEY_HERE` - these are safe to commit. Only add real credentials when you're ready to go live.
 
 ## 🐛 Troubleshooting
 
@@ -186,11 +162,6 @@ Your website works on:
 - Open browser console (F12)
 - Check if all JS files are loading
 - Verify file paths are correct
-
-### Firebase not working?
-- Check console for errors
-- Verify configuration in `firebase_config.js`
-- Ensure Firebase is initialized
 
 ## 📞 Support
 

@@ -177,13 +177,15 @@
     }
 
     if (clip.type === 'lighting' || clip.type === 'pixel') {
+      // W37: the line limit lives in js/showduino-pixel-constants.js (32).
+      const pixelLineMax = (window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32;
       const colour = hexFromRgb(p.r ?? 255, p.g ?? 255, p.b ?? 255);
       return `<section class="inspector-section"><h4>${clip.type === 'pixel' ? 'Pixel effect' : 'Lighting effect'}</h4>
         ${field('light-colour', 'Colour', colour, 'color')}
         ${rangeField('light-brightness', 'Brightness', p.brightness ?? 255, 0, 255)}
         ${selectField('light-effect', 'Effect', p.effect || 'solid', ['solid','fade','pulse','flash','strobe','rainbow','chase','sparkle','flicker'])}
-        <div class="inspector-grid">${field('light-speed', 'Speed', p.speed ?? 100, 'number', 'min="1" max="1000"')}${field('light-fade', 'Fade (ms)', p.fadeMs ?? 0, 'number', 'min="0" step="10"')}</div>
-        ${clip.type === 'pixel' ? `<div class="inspector-grid">${field('pixel-line', 'Pixel line', p.line ?? 1, 'number', 'min="1" max="16"')}${field('pixel-count', 'Pixel count', p.count ?? 0, 'number', 'min="0"')}</div>` : ''}
+        <div class="inspector-grid">${field('light-speed', 'Speed', p.speed ?? 50, 'number', 'min="1" max="1000"')}${field('light-fade', 'Fade (ms)', p.fadeMs ?? 0, 'number', 'min="0" step="10"')}</div>
+        ${clip.type === 'pixel' ? `<div class="inspector-grid">${field('pixel-line', 'Pixel line', p.line ?? 1, 'number', 'min="1" max="' + pixelLineMax + '"')}${field('pixel-count', 'Pixel count', p.length ?? p.count ?? 0, 'number', 'min="0"')}</div>` : ''}
         ${checkboxField('light-blackout', 'Blackout at clip end', Boolean(p.blackoutAtEnd))}
       </section>`;
     }
@@ -264,13 +266,22 @@
     }
     if (clip.type === 'lighting' || clip.type === 'pixel') {
       bindValue('light-colour', (element) => { const [r, g, b] = rgbFromHex(element.value); p.r = r; p.g = g; p.b = b; clip.color = element.value; save(); });
-      bindRange('light-brightness', 'brightness', 0, 255, 255); bindText('light-effect', 'effect'); bindNumber('light-speed', 'speed', 1, 1000, 100); bindNumber('light-fade', 'fadeMs', 0, 600000, 0); bindCheck('light-blackout', 'blackoutAtEnd');
-      if (clip.type === 'pixel') { bindNumber('pixel-line', 'line', 1, 16, 1); bindNumber('pixel-count', 'count', 0, 100000, 0); }
+      bindRange('light-brightness', 'brightness', 0, 255, 255); bindText('light-effect', 'effect'); bindNumber('light-speed', 'speed', 1, 1000, 50); /* W38: deploy default (50), not 100 */ bindNumber('light-fade', 'fadeMs', 0, 600000, 0); bindCheck('light-blackout', 'blackoutAtEnd');
+      if (clip.type === 'pixel') { bindNumber('pixel-line', 'line', 1, (window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32, 1); bindValue('pixel-count', (element) => { const value = clampNumber(element.value, 0, 100000, 0); p.length = value; p.count = value; save(); }); } // W37: the field edits length (the field deploy reads); count stays as a synced alias
     }
     if (clip.type === 'dmx') {
       p.channels = p.channels || {};
       bindNumber('dmx-universe', 'universe', 1, 63999, 1); bindNumber('dmx-start', 'startChannel', 1, 512, 1); bindNumber('dmx-fade', 'fadeMs', 0, 600000, 0);
-      for (let channel = 1; channel <= 8; channel += 1) bindNumber(`dmx-ch-${channel}`, channel, 0, 255, 0);
+      // W67: the channel inputs render from p.channels, so they must write
+      // there too — bindNumber would write p[1]..p[8] (numeric params keys)
+      // that nothing reads. Deploy (js/studio-deploy.js) currently parks DMX
+      // out of scope; js/dmx_editor.js reads params.channels, which this now matches.
+      for (let channel = 1; channel <= 8; channel += 1) {
+        bindValue(`dmx-ch-${channel}`, (element) => {
+          p.channels[channel] = clampNumber(element.value, 0, 255, 0);
+          save();
+        });
+      }
       document.getElementById('dmx-open-editor')?.addEventListener('click', () => window.dmxEditor?.open(clip.id));
     }
     if (clip.type === 'prop') {

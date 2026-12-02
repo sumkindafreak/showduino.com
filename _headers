@@ -1,6 +1,14 @@
-# Cloudflare Pages response headers (W002).
+# Response headers, as configured at the Cloudflare edge (Transform Rules).
+# NOTE (W04/W06): this file is Cloudflare Pages format and does NOT apply on
+# GitHub Pages, which serves no custom response headers. Do not delete: it is
+# the record of the intended header set. Live status is UNVERIFIED until the
+# strict production smoke run passes — see docs/DEPLOYMENT_HOST_GITHUB_PAGES.md.
 #
-# Content-Security-Policy (enforced since W005, W5-06). Scripts run only from this site,
+# Content-Security-Policy (INTENDED: enforced since W005, W5-06 — live status
+# UNVERIFIED on GitHub Pages: this file does not apply there. Do not claim
+# "enforced" until the strict production smoke run passes. The W002 doc §5
+# rollback table says "report-only"; that wording must be corrected to match
+# whichever policy the edge actually serves once verified.) Scripts run only from this site,
 # the two pinned CDNs (with SRI on every tag), Cloudflare Turnstile (bot protection, PR #79)
 # and the hashed inline scripts below. Studio buttons no longer use inline handlers; they
 # run through js/studio-actions.js. When an inline <script> changes, update its hash:

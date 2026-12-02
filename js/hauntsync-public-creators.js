@@ -73,6 +73,18 @@
     search.addEventListener('input',render);
     render();
   }
+  // W23: per-creator title/meta — static head can never be right for an individual creator.
+  function setCreatorMeta(creator) {
+    const name = (creator && (creator.display_name || creator.username)) || 'Creator profile';
+    document.title = name + ' | HauntSync';
+    const setMeta = (selector, content) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', 'Public HauntSync creator profile for ' + name + ' and their published Showduino productions.');
+    setMeta('meta[property="og:title"]', name + ' | HauntSync');
+    setMeta('meta[property="og:description"]', 'Public HauntSync creator profile for ' + name + ' and their published Showduino productions.');
+  }
   async function detail() {
     const handle = new URLSearchParams(location.search).get('u');
     if (!handle || !/^[a-z0-9_-]{3,30}$/.test(handle)) {
@@ -111,7 +123,7 @@
     }
     area.hidden=false;
     status('Viewing public creator @'+creator.username+'.');
-    document.title=creator.display_name+' | HauntSync Creator';
+    setCreatorMeta(creator);
   }
   // W004: founder badge, public stats, follow, report and recent posts (needs js/cloud/hauntsync-community.js).
   async function communityExtras(creator, info) {

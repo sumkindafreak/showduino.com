@@ -9,8 +9,8 @@
 set -euo pipefail
 DB="${COMMUNITY_TEST_DB:-showduino_api_test}"
 PORT="${POSTGREST_PORT:-54331}"
-SECRET="${POSTGREST_JWT_SECRET:-local-test-secret-not-used-anywhere-else-0123456789}"
-AUTH_PW="${AUTHENTICATOR_PASSWORD:-authenticator-local-test-only}"
+SECRET="${POSTGREST_JWT_SECRET:?POSTGREST_JWT_SECRET must be set (local test JWT secret — generate one per run, never commit it)}"
+AUTH_PW="${AUTHENTICATOR_PASSWORD:?AUTHENTICATOR_PASSWORD must be set (local test authenticator password — generate one per run, never commit it)}"
 STATE="${TMPDIR:-/tmp}/showduino-postgrest.pid"
 run() { psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$1" > /dev/null; }
 
@@ -53,4 +53,4 @@ for _ in $(seq 1 50); do
 done
 curl -fsS "http://127.0.0.1:${PORT}/" > /dev/null
 echo "POSTGREST_URL=http://127.0.0.1:${PORT}"
-echo "POSTGREST_JWT_SECRET=${SECRET}"
+echo "POSTGREST_JWT_SECRET is set (not printed)."

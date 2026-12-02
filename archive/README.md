@@ -1,9 +1,13 @@
-# Archive (not served)
+# Archive (served at its real paths — not hidden)
 
 Files that were published with the site but used by no page (W005, W5-19; earlier
-W-018 and W-022). `_redirects` sends `/archive/*` and the old `/touchscreen-ui` URL to
-`/retired`, so none of this is served. Nothing was deleted; to bring a file back,
-`git mv` it to its original path and reference it from a page.
+W-018 and W-022). `_redirects` used to send `/archive/*` and the old
+`/touchscreen-ui` URL to `/retired`, but `_redirects` was deleted on 2026-12-02
+(W04: GitHub Pages serves and ignores it), so `archive/` is now served by
+GitHub Pages at its real paths. Treat this folder as a public historical
+record, never as a hiding place: it must not contain secrets. Nothing was
+deleted; to bring a file back, `git mv` it to its original path and reference
+it from a page.
 
 | Archived file | Original path | Size | Why |
 | --- | --- | --- | --- |
@@ -16,6 +20,7 @@ W-018 and W-022). `_redirects` sends `/archive/*` and the old `/touchscreen-ui` 
 | `neopixel_fx_advert.png` | `/` | 2.3 MB | Duplicate of `images/neopixel_fx_advert.png`; not referenced |
 | `icons/` | `/icons/` | 4.1 MB | Ten SVG icons used by no page (one is 1.8 MB) |
 | `glitch-sfx.mp3`, `me.jpg` | `/` | 56 KB, 123 KB | Not referenced |
+| `firebase-hosting-retired-2026-12-02/` | `/` (`firebase.json`, `functions/`, `firestore.rules`, `FIREBASE_SETUP.md`) | — | Firebase Hosting config, retired 2026-12-02 (W04): GitHub Pages serves, Cloudflare provides the address. Not served as a host config; kept as a dated record. |
 
 `tests/w005-site-polish.test.cjs` fails if a served page or script references anything
 in this folder.

@@ -62,7 +62,13 @@
   // captchaToken: Cloudflare Turnstile token when bot protection is on (js/site-captcha.js).
   const withCaptcha = (options, captchaToken) => (captchaToken ? { ...options, captchaToken } : options);
 
-  async function register(email, password, displayName, captchaToken) {
+  // W01: ageConfirmed must be true (the "I am 14 or older" checkbox in
+  // account.html). Refusing here stops the sign-up call itself; the durable
+  // record is confirm_age() (edit 6), called after sign-in — a client flag alone
+  // is never treated as proof. Google sign-in has no register() call, so its gate
+  // is the post-OAuth interstitial + confirmAge() below.
+  async function register(email, password, displayName, captchaToken, ageConfirmed) {
+    if (ageConfirmed !== true) throw new Error('You must be 14 or older to create a Showduino ID.');
     const { data, error } = await getClient().auth.signUp({
       email,
       password,
@@ -96,25 +102,63 @@
   // Google OAuth uses the SAME Supabase user identity and private profile as email login.
   // The browser is sent to Google by Supabase Auth. Credentials stay exclusively in
   // the Google Cloud + Supabase provider settings, never in public website JavaScript.
-  const GOOGLE_RETURN_URL = 'https://show-duino.com/welcome.html';
+  // W39: never hard-code the production return URL. Derive it from the origin
+  // the user is actually on, and refuse origins not on the allowlist. The
+  // return PAGE stays welcome.html (the live post-OAuth landing page); only
+  // the origin is derived — do not change the page without a W01 review.
+  function googleRedirectTo() {
+    const allowlist = (window.SHOWDUINO_CONFIG && window.SHOWDUINO_CONFIG.googleCallback &&
+      window.SHOWDUINO_CONFIG.googleCallback.allowlistOrigins) || ['https://show-duino.com'];
+    const origin = window.location.origin;
+    if (!allowlist.includes(origin)) {
+      console.warn('[supabase-service] origin not on Google callback allowlist:', origin);
+      return allowlist[0] + '/welcome.html';
+    }
+    return origin + '/welcome.html';
+  }
 
   async function signInWithGoogle() {
     const { data, error } = await getClient().auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: GOOGLE_RETURN_URL }
+      options: { redirectTo: googleRedirectTo() }
     });
     if (error) throw error;
     return data;
   }
 
+  // W01: 14+ age gate — client wrappers around the server-side RPCs in
+  // supabase/migrations/20261202120000_w01_age_gate_14plus.sql. confirmAge()
+  // is the only writer of profiles.age_confirmed_at; can_participate() is the
+  // only reader the client uses to decide whether publishing UI may proceed.
+  async function confirmAge() {
+    const { error } = await getClient().rpc('confirm_age');
+    if (error) throw error;
+    return true;
+  }
+  async function getAgeConfirmation() {
+    const user = await getCurrentUser();
+    if (!user) return false;
+    const { data, error } = await getClient().from('profiles').select('age_confirmed_at').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    return Boolean(data?.age_confirmed_at);
+  }
+  async function requireAgeConfirmed() {
+    const { data, error } = await getClient().rpc('can_participate');
+    if (error) throw error;
+    if (data !== true) throw new Error('Confirm you are 14 or older before publishing. Open Account and use \u201cI am 14 years old or older\u201d.');
+    return true;
+  }
   async function requestPasswordReset(email, captchaToken) {
     const { data, error } = await getClient().auth.resetPasswordForEmail(email, withCaptcha({ redirectTo: ACCOUNT_URL }, captchaToken));
     if (error) throw error;
     return data;
   }
 
-  async function updatePassword(password) {
-    const { data, error } = await getClient().auth.updateUser({ password });
+  async function updatePassword(password, captchaToken) {
+    const { data, error } = await getClient().auth.updateUser(
+      { password },
+      captchaToken ? { captchaToken } : undefined
+    );
     if (error) throw error;
     return data;
   }
@@ -156,7 +200,7 @@
   async function getProfile() {
     const user = await getCurrentUser();
     if (!user) return null;
-    const { data, error } = await getClient().from('profiles').select('id,display_name,avatar_url,created_at,updated_at').eq('id', user.id).maybeSingle();
+    const { data, error } = await getClient().from('profiles').select('id,display_name,avatar_url,age_confirmed_at,created_at,updated_at').eq('id', user.id).maybeSingle();
     if (error) throw error;
     return data;
   }
@@ -213,12 +257,35 @@
   const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
   const AVATAR_TYPES = Object.freeze({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' });
 
+  // W74: File.type comes from the browser and is spoofable. Sniff the actual
+  // bytes: JPEG FF D8 FF, PNG 89 50 4E 47 0D 0A 1A 0A, WebP RIFF....WEBP.
+  const AVATAR_MAGIC = Object.freeze({
+    'image/jpeg': (b) => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF,
+    'image/png': (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
+    'image/webp': (b) => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46
+      && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+  });
+  async function assertAvatarMagicBytes(file) {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const check = AVATAR_MAGIC[file.type];
+    if (!check || !check(head)) throw new Error('That file is not a JPG, PNG or WebP image.');
+  }
+
   function ownedAvatarPath(publicUrl, uid) {
     if (!publicUrl || !uid) return null;
     const prefix = getClient().storage.from(AVATAR_BUCKET).getPublicUrl(uid + '/').data.publicUrl;
     if (!publicUrl.startsWith(prefix)) return null;
     const leaf = publicUrl.slice(prefix.length);
     return /^avatar-[a-f0-9-]+\.(?:jpg|png|webp)$/.test(leaf) ? uid + '/' + leaf : null;
+  }
+
+  // W75: the ONE avatar-URL validator. The UI (profile form) and the service
+  // must both use this — never a second hand-written regex. A URL is valid
+  // only if it is the user's own stored avatar: <storage>/hauntsync-avatars/
+  // <uid>/avatar-<uuid>.(jpg|png|webp). Exposed on the service's public
+  // export object (alongside uploadCreatorAvatar) as isOwnedAvatarUrl.
+  function isOwnedAvatarUrl(publicUrl, uid) {
+    return ownedAvatarPath(publicUrl, uid) !== null;
   }
 
   async function clearOwnedAvatar(publicUrl, uid) {
@@ -232,6 +299,7 @@
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in before uploading a profile photo.');
     if (!file || !Object.hasOwn(AVATAR_TYPES, file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
+    await assertAvatarMagicBytes(file);
     if (!Number.isFinite(file.size) || file.size < 1 || file.size > AVATAR_MAX_BYTES) {
       throw new Error('Profile photos must be 2 MB or smaller.');
     }
@@ -360,6 +428,7 @@
   async function publishCreatorProfile() {
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in before publishing your creator profile.');
+    await requireAgeConfirmed();
     const profile = await getCreatorProfile();
     if (!profile?.username || !/^[a-z0-9_-]{3,30}$/.test(profile.username)) {
       throw new Error('Save a unique creator username before publishing.');
@@ -436,6 +505,7 @@
   async function publishSharedShow(payload) {
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in to share a show.');
+    await requireAgeConfirmed();
     if (!window.HauntSyncShare) throw new Error('Show sharing is not ready yet.');
     window.HauntSyncShare.validate(payload?.document);
     const title = String(payload?.title || '').trim();
@@ -475,7 +545,8 @@
     // W004: the community module (js/cloud/hauntsync-community.js) builds on the same client.
     client: getClient,
     enabled, register, resendConfirmation, signIn, signInWithGoogle, requestPasswordReset, updatePassword, signOut,
-    onAuthChanged, getCurrentUser, getProfile, getCreatorProfile, saveCreatorProfile, uploadCreatorAvatar, removeCreatorAvatar, saveProject, listProjects, loadProject, deleteProject,
+    onAuthChanged, getCurrentUser, getProfile, getCreatorProfile, saveCreatorProfile, uploadCreatorAvatar, removeCreatorAvatar, isOwnedAvatarUrl, saveProject, listProjects, loadProject, deleteProject,
+    confirmAge, getAgeConfirmation, requireAgeConfirmed,
     getOwnCreatorPublication, publishCreatorProfile, unpublishCreatorProfile,
     listPublicCreators, getPublicCreator, listPublicCreatorShows,
     listSharedShows, loadSharedShow, publishSharedShow, removeSharedShow

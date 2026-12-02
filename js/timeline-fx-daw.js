@@ -287,27 +287,21 @@
     window.setTimeout(() => toast.remove(), 1800);
   };
 
-  document.addEventListener('keydown', (event) => {
-    const editor = window.timelineEditor;
-    if (!editor || !editor._el || !document.body.contains(editor._el)) return;
-    if (event.target.matches('input, textarea, select')) return;
+  // W03: no document listener here any more. The single dispatcher in
+  // js/timeline.js _bindGlobalKeys() calls this handler. It returns true when
+  // it handled the key (dispatcher stops); Space/Delete/Ctrl+S are already
+  // owned by the core handler and are NOT repeated here, so they can no longer
+  // fire twice. The editor-presence guard stays: the dispatcher may call this
+  // while the Timeline panel is closed.
+  window.__timelineFxDawKeys = (event, editor) => {
+    editor = editor || window.timelineEditor;
+    if (!editor || !editor._el || !document.body.contains(editor._el)) return false;
 
-    if (event.code === 'Space') {
-      event.preventDefault();
-      editor._playing ? editor.pause() : editor.play();
-    }
-    if ((event.key === 'Delete' || event.key === 'Backspace') && editor._selectedClipId) {
-      event.preventDefault();
-      editor._deleteClip(editor._selectedClipId);
-    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && editor._selectedClipId) {
       event.preventDefault();
       editor._duplicateClip(editor._selectedClipId);
+      return true;
     }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-      event.preventDefault();
-      if (window.ShowduinoProjects) window.ShowduinoProjects.saveCurrentProject();
-      else editor._saveToLocalStorage();
-    }
-  });
+    return false;
+  };
 })();

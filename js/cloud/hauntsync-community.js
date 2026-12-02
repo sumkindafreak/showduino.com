@@ -100,7 +100,7 @@
     const [creators, founder] = await Promise.all([creatorsById(list.map((p) => p.author_id)), founderId()]);
     const counts = new Map();
     if (list.length) {
-      const rows = check(await db().from('community_comments').select('post_id').in('post_id', list.map((p) => p.id)));
+      const rows = check(await db().from('community_comments').select('post_id').in('post_id', list.map((p) => p.id)).eq('status', 'visible'));
       (rows || []).forEach((row) => counts.set(row.post_id, (counts.get(row.post_id) || 0) + 1));
     }
     return list.map((post) => ({
@@ -157,29 +157,62 @@
     return { title, content, category, kind, shared_show_id: sharedShowId };
   }
 
+  // W16: best-effort removal of a post image. Failures are swallowed: a
+  // leftover file is an orphan to sweep (see the note below), never a reason
+  // to fail the user's post action.
+  async function removePostImage(path) {
+    if (!path || !IMAGE_PATH.test(String(path))) return;
+    try { check(await db().storage.from(IMAGE_BUCKET).remove([path])); } catch (_) {}
+  }
+
   async function createPost(input) {
     const me = await currentUserId();
     if (!me) throw new Error('Sign in to post.');
     const row = cleanPostInput(input);
     if (input?.imageFile) row.image_path = await uploadPostImage(input.imageFile);
-    const data = check(await db().from('community_posts').insert({ author_id: me, ...row }).select('id').single());
-    return data.id;
+    try {
+      const data = check(await db().from('community_posts').insert({ author_id: me, ...row }).select('id').single());
+      return data.id;
+    } catch (error) {
+      // W16: a failed insert must not leave the uploaded file behind.
+      if (row.image_path) await removePostImage(row.image_path);
+      throw error;
+    }
   }
 
   async function updatePost(id, input) {
     if (!isUuid(id)) throw new Error('That post link is not valid.');
+    // W16: fetch the old image_path first, so a replaced/removed file can be
+    // deleted after the update succeeds — and only then.
+    const oldRows = check(await db().from('community_posts').select('image_path').eq('id', id).limit(1));
+    const oldPath = oldRows?.[0]?.image_path || null;
     const row = cleanPostInput(input);
     if (input?.removeImage) row.image_path = null;
     if (input?.imageFile) row.image_path = await uploadPostImage(input.imageFile);
-    const data = check(await db().from('community_posts').update(row).eq('id', id).select('id'));
-    if (!data?.length) throw new Error('This post is not yours, or it was removed.');
+    try {
+      const data = check(await db().from('community_posts').update(row).eq('id', id).select('id'));
+      if (!data?.length) throw new Error('This post is not yours, or it was removed.');
+    } catch (error) {
+      // W16: the update failed — remove the newly uploaded file, keep the old one.
+      if (row.image_path && row.image_path !== oldPath) await removePostImage(row.image_path);
+      throw error;
+    }
+    // W16: success — delete the replaced/removed old file (if any, and only
+    // if it differs from the new one).
+    if (oldPath && oldPath !== row.image_path) await removePostImage(oldPath);
     return true;
   }
 
   async function deletePost(id) {
     if (!isUuid(id)) throw new Error('That post link is not valid.');
+    // W16: fetch the image_path first — after the row is gone there is
+    // nothing to read it from.
+    const oldRows = check(await db().from('community_posts').select('image_path').eq('id', id).limit(1));
+    const oldPath = oldRows?.[0]?.image_path || null;
     const data = check(await db().from('community_posts').delete().eq('id', id).select('id'));
     if (!data?.length) throw new Error('This post is not yours, or it was already removed.');
+    // W16: delete the file only after the row delete succeeds.
+    if (oldPath) await removePostImage(oldPath);
     return true;
   }
 
@@ -295,7 +328,25 @@
     stats: async () => check(await db().rpc('admin_stats', {}, READ)),
     members: async (search, offset, limit = 50) => check(await db().rpc('admin_list_members', { p_search: searchTerm(search), p_limit: Math.min(200, Math.max(1, Number(limit) || 50)), p_offset: Number(offset) || 0 }, READ)) || [],
     setMemberStatus: async (userId, statusValue, reason) => check(await db().rpc('admin_set_member_status', { p_user_id: userId, p_status: statusValue, p_reason: String(reason || '').slice(0, 500) })),
-    moderate: async (targetType, targetId, action, reason) => check(await db().rpc('admin_moderate', { p_target_type: targetType, p_target_id: targetId, p_action: action, p_reason: String(reason || '').slice(0, 500) })),
+    // W17 (b): hiding/removing a post must retract its image, not just its DB
+    // row. The file is fetched first (the RPC does not return it) and deleted
+    // only after the moderation call succeeds. Deletion is best-effort: a
+    // storage failure must not report the moderation itself as failed.
+    moderate: async (targetType, targetId, action, reason) => {
+      let imagePath = null;
+      if (targetType === 'post' && (action === 'hide' || action === 'remove')) {
+        const rows = check(await db().from('community_posts').select('image_path').eq('id', targetId).limit(1));
+        imagePath = rows?.[0]?.image_path || null;
+      }
+      const result = check(await db().rpc('admin_moderate', { p_target_type: targetType, p_target_id: targetId, p_action: action, p_reason: String(reason || '').slice(0, 500) }));
+      if (imagePath) {
+        try {
+          check(await db().storage.from(IMAGE_BUCKET).remove([imagePath]));
+          check(await db().rpc('admin_record_file_removal', { p_bucket: IMAGE_BUCKET, p_path: imagePath, p_reason: `post ${action}: ${String(reason || '').slice(0, 500)}` }));
+        } catch (_) {}
+      }
+      return result;
+    },
     resolveReport: async (reportId, resolution, note) => check(await db().rpc('admin_resolve_report', { p_report_id: reportId, p_resolution: resolution, p_note: String(note || '').slice(0, 1000) })),
     saveCategory: async (cat) => check(await db().rpc('admin_save_category', {
       p_slug: String(cat.slug || ''), p_name: String(cat.name || ''), p_description: String(cat.description || ''),
@@ -318,6 +369,14 @@
     removeImage: async (path, reason) => {
       if (!IMAGE_PATH.test(String(path || ''))) throw new Error('Not a community image.');
       check(await db().storage.from(IMAGE_BUCKET).remove([path]));
+      // W71 (adapted — live anchor is here in hauntsync-community.js, not
+      // supabase-service.js as the patch assumed; table is community_posts,
+      // bucket is IMAGE_BUCKET): the post row must stop pointing at the
+      // deleted file in the same admin action, or the feed renders a broken
+      // image URL. NOTE: this direct update relies on RLS allowing the admin
+      // to update community_posts.image_path — verify live; if it is blocked,
+      // move the clear into an admin RPC like admin_record_file_removal.
+      check(await db().from('community_posts').update({ image_path: null, updated_at: new Date().toISOString() }).eq('image_path', path));
       check(await db().rpc('admin_record_file_removal', { p_bucket: IMAGE_BUCKET, p_path: path, p_reason: String(reason || '').slice(0, 500) }));
       return true;
     },

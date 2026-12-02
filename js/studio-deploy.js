@@ -264,6 +264,13 @@
     const clips = (shdo.clips || []).filter((clip) => clip.enabled !== false)
       .slice().sort((a, b) => Number(a.startMs) - Number(b.startMs));
 
+    // W11: one allocation pass for the whole show (single source of truth in
+    // showduino-pixel-authoring.js). Duplicate authored segments are errors.
+    const pixelAllocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments
+      ? window.ShowduinoPixelAuthoring.allocatePixelSegments(clips)
+      : null;
+    if (pixelAllocation?.errors?.length) errors.push(...pixelAllocation.errors);
+
     clips.forEach((clip) => {
       const action = clip.action || {};
       const type = String(action.type || clip.type || '').toLowerCase();
@@ -276,10 +283,16 @@
       } else if (type === 'pixel') {
         if (!device) errors.push(`${clip.name}: no logical pixel target.`);
         else {
-          const key = String(device.id || device.binding?.nodeId || 'pixel');
-          const authored = window.ShowduinoPixelAuthoring?.authoredSegment?.(action.params || {}, null);
-          const slot = Number.isFinite(authored) && authored !== null ? authored : (pixelSlots[key] || 0);
-          if (!(Number.isFinite(authored) && authored !== null)) pixelSlots[key] = slot + 1;
+          // W11: the allocator owns slot assignment. The old sequential
+          // counter (pixelSlots) is only a fallback when the allocator is
+          // unavailable, so authored clips can no longer collide with it.
+          let slot = pixelAllocation ? pixelAllocation.slots.get(clip) : undefined;
+          if (slot === undefined) {
+            const key = String(device.id || device.binding?.nodeId || 'pixel');
+            const authored = window.ShowduinoPixelAuthoring?.authoredSegment?.(action.params || {}, null);
+            slot = Number.isFinite(authored) && authored !== null ? authored : (pixelSlots[key] || 0);
+            if (!(Number.isFinite(authored) && authored !== null)) pixelSlots[key] = slot + 1;
+          }
           compilePixel(clip, action, device, slot, commands, errors, warnings);
         }
       } else if (type === 'mosfet') {

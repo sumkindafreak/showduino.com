@@ -33,13 +33,32 @@
     node.childNodes.forEach(redactNode);
   }
 
+  // W80: never rewrite innerHTML — text nodes only (redactNode already does
+  // this). Debounce bursts so a flurry of mutations redacts once, and skip
+  // script/style subtrees, which never display provider text.
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+  function redactNodeSafe(node) {
+    if (node && node.nodeType === Node.ELEMENT_NODE && SKIP_TAGS.has(node.tagName)) return;
+    redactNode(node);
+  }
+
   function run() {
     redactNode(document.documentElement);
+    let scheduled = false;
+    let pending = [];
     const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'characterData') redactNode(mutation.target);
-        mutation.addedNodes.forEach(redactNode);
-      });
+      pending.push(...mutations);
+      if (scheduled) return;
+      scheduled = true;
+      setTimeout(() => {
+        scheduled = false;
+        const batch = pending;
+        pending = [];
+        batch.forEach((mutation) => {
+          if (mutation.type === 'characterData') redactNodeSafe(mutation.target);
+          mutation.addedNodes.forEach(redactNodeSafe);
+        });
+      }, 100);
     });
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }

@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Manage your Showduino account, projects and optional cloud access.">
   <title>Account | Showduino</title>
+  <link rel="stylesheet" href="css/site-tokens.css">
   <link rel="stylesheet" href="css/site-pages.css">
   <link rel="stylesheet" href="css/showduino-stage-theme.css">
   <link rel="stylesheet" href="css/hauntsync-onboarding.css">
@@ -47,6 +49,7 @@
         <span class="hs-google-symbol" aria-hidden="true">G</span> Continue with Google
       </button>
       <p id="google-signin-note" class="muted hs-google-note" role="status" aria-live="polite">Checking whether Google sign-in is enabled. Email and password are always available below.</p>
+      <p class="muted">You must be 14 or older to create a Showduino ID. If you sign in with Google, you will be asked to confirm you are 14 or older before you can publish a creator profile or share a show.</p>
     </section>
     <section id="auth-forms" class="grid two reveal">
       <div id="auth-captcha" class="auth-captcha" role="group" aria-label="Security check" hidden></div>
@@ -57,11 +60,13 @@
         <div class="button-row"><button class="btn" type="submit">Sign in</button><button id="forgot-password-button" class="btn secondary" type="button">Forgot password?</button></div>
       </form>
       <form id="register-form" class="card">
-        <h2>Create an account</h2><p class="muted">Create one free Showduino ID for Studio, private cloud shows and the HauntSync creator community.</p>
+        <h2>Create an account</h2><p class="muted">Create one free Showduino ID for Studio, private cloud shows and the HauntSync creator community. You must be 14 or older to create a Showduino ID.</p>
         <div class="form-group"><label for="register-name">Display name</label><input id="register-name" class="form-control" type="text" autocomplete="name" maxlength="60" required></div>
         <div class="form-group"><label for="register-email">Email address</label><input id="register-email" class="form-control" type="email" autocomplete="email" required></div>
         <div class="form-group"><label for="register-password">Password</label><input id="register-password" class="form-control" type="password" autocomplete="new-password" minlength="12" aria-describedby="register-password-help" required></div>
-        <p id="register-password-help" class="muted">Use a unique password of at least 12 characters. A password manager is recommended. Read our <a href="privacy.html">privacy notice</a> and <a href="terms.html">community terms</a> before joining.</p><div class="button-row"><button class="btn" type="submit">Create account</button><button id="resend-confirmation-button" class="btn secondary" type="button">Resend confirmation</button></div>
+        <p id="register-password-help" class="muted">Use a unique password of at least 12 characters. A password manager is recommended. Read our <a href="privacy.html">privacy notice</a> and <a href="terms.html">community terms</a> before joining.</p>
+        <div class="form-group"><label for="register-age-confirm"><input id="register-age-confirm" type="checkbox" required> I am 14 years old or older.</label></div>
+        <div class="button-row"><button class="btn" type="submit">Create account</button><button id="resend-confirmation-button" class="btn secondary" type="button">Resend confirmation</button></div>
       </form>
     </section>
     <section id="password-recovery-panel" class="card" hidden>
@@ -80,6 +85,13 @@
       <span class="eyebrow">WELCOME TO HAUNTSYNC</span><h2 id="hauntsync-account-next-title">Your creator journey starts here.</h2>
       <p class="muted">Choose a username and profile photo, discover creators and start sharing projects. Publishing your profile or a show is always optional.</p>
       <div class="button-row"><a class="btn" href="welcome.html">Continue to HauntSync</a><a class="btn secondary" href="profile.html">Set up creator profile</a></div>
+    </section>
+    <section id="age-confirm-panel" class="card" hidden aria-labelledby="age-confirm-title">
+      <span class="badge">AGE CONFIRMATION REQUIRED</span>
+      <h2 id="age-confirm-title">Confirm you are 14 or older</h2>
+      <p class="muted">Showduino ID accounts are for people aged 14 and over. Confirming here records the confirmation on your account. Until you confirm, you can sign in and use Studio locally, but you cannot publish a creator profile, share a show, or post in the community.</p>
+      <div class="button-row"><button id="age-confirm-button" class="btn" type="button">I am 14 years old or older</button><button id="age-confirm-signout-button" class="btn secondary" type="button">Not 14 yet — sign out</button></div>
+      <p id="age-confirm-status" class="muted" role="status" aria-live="polite"></p>
     </section>
     <section class="card reveal" style="margin-top:1rem;"><div class="button-row" style="justify-content:space-between;"><div><h2 style="margin-bottom:.35rem;">Your projects</h2><p class="muted" style="margin:0;">Cloud shows appear when you are signed in. Shows saved only on this device are also listed.</p></div><a class="btn secondary" href="studio.html">Create a show</a></div><div id="project-list" class="project-list"></div></section>
     <section id="account-deletion" class="card account-deletion" hidden aria-labelledby="deletion-heading">

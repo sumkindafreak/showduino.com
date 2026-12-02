@@ -1,0 +1,33 @@
+/* W53: single source of truth for shared custom properties.
+   Every --site-* token is defined HERE and nowhere else. Stylesheets that
+   used to re-define them must not re-declare them (see W53 edits below).
+   Load order in every page: site-tokens.css FIRST, then site-pages.css,
+   then showduino-stage-theme.css (theme overrides live in the theme file
+   as ordinary properties, not as re-definitions of these tokens). */
+:root {
+  --site-bg: #070a0e;
+  --site-bg-soft: #0b1117;
+  --site-panel: #111820;
+  --site-panel-soft: #17212b;
+  --site-panel-strong: #1d2a35;
+  --site-border: #2a3a47;
+  --site-border-bright: #3d5565;
+  --site-text: #f4f7f8;
+  --site-muted: #9cabb6;
+  --site-accent: #00ffc8;
+  --site-accent-soft: rgba(0, 255, 200, .12);
+  /* W53: --site-blue had TWO values (#68d8ff here vs #a5fcb1 green in the
+     stage theme). Canonical value is the blue #68d8ff. The stage theme's
+     green identity stays as --site-accent in that theme's own rules — it
+     must not re-define --site-blue. */
+  --site-blue: #68d8ff;
+  /* W53: --site-ink was used by hardware-gallery.css but never defined.
+     It is the ink colour for gallery text on light surfaces. */
+  --site-ink: #101820;
+  --site-warning: #ffc857;
+  --site-danger: #ff566c;
+  --site-radius: 14px;
+  --site-radius-small: 9px;
+  --site-shadow: 0 18px 55px rgba(0, 0, 0, .34);
+  --site-max: 1180px;
+}

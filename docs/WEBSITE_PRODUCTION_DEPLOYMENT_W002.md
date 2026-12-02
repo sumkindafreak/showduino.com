@@ -1,5 +1,15 @@
 # Website production deployment and rollback — W002
 
+> **SUPERSEDED IN PART (2026-12-02, W04):** §1 of this document ("Production is
+> **Cloudflare Pages**", "GitHub Pages is **not** the current host") is superseded
+> by Toby's decision: **GitHub Pages serves the site; Cloudflare provides the
+> address / DNS for `show-duino.com`. Cloudflare Pages is not used; Firebase
+> Hosting is retired.** The release/verification procedure in §§3–4 still applies
+> where it does not depend on the host. Source of truth for deployment is now
+> `DEPLOY.md`. The three Cloudflare Pages projects named in §1 (`showduino-com`,
+> `showduinoweb`, `showduino-web`) are not the production host; do not deploy to
+> them as production.
+
 How `show-duino.com` is actually deployed, what production serves today, and how to
 release, verify and roll back the W002 security changes. Every statement says how it
 was established.
@@ -12,6 +22,7 @@ was established.
 | GitHub Pages is **not** the current host | GitHub deployments API: 93 `github-pages` deployments, the last on **2025-05-12**. The repository API reports `has_pages: false` |
 | Which of the three Pages projects owns the `show-duino.com` custom domain | **Not determinable from the repository.** Owner: Cloudflare dashboard → Workers & Pages → each project → Custom domains |
 | Every branch is publicly deployed as a preview | Check-run summaries give URLs such as `https://dfba230f.showduino-com.pages.dev` (hotfix `b100aba`) and `https://w002-security-hotfix.showduino-com.pages.dev`. Previews use the production `config/runtime-config.js` (production Supabase) |
+| Production host after 2026-12-02 | **GitHub Pages** (Toby's decision, W04). Cloudflare provides the address/DNS. The three Pages projects above are not production. |
 | `_headers` and `_redirects` are honoured | The `w002/security-hotfix` preview returned the configured headers and 302 redirects in the CI probe (`tools/production-smoke.mjs`, run 39072112805) |
 
 The repository's `DEPLOY.md`, `DEPLOYMENT_SUMMARY.md` and `GITHUB_UPDATE_INSTRUCTIONS.md` describe GitHub Pages and are out of date.

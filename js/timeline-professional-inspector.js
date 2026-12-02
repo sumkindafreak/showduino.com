@@ -270,7 +270,16 @@
     if (clip.type === 'dmx') {
       p.channels = p.channels || {};
       bindNumber('dmx-universe', 'universe', 1, 63999, 1); bindNumber('dmx-start', 'startChannel', 1, 512, 1); bindNumber('dmx-fade', 'fadeMs', 0, 600000, 0);
-      for (let channel = 1; channel <= 8; channel += 1) bindNumber(`dmx-ch-${channel}`, channel, 0, 255, 0);
+      // W67: the channel inputs render from p.channels, so they must write
+      // there too — bindNumber would write p[1]..p[8] (numeric params keys)
+      // that nothing reads. Deploy (js/studio-deploy.js) currently parks DMX
+      // out of scope; js/dmx_editor.js reads params.channels, which this now matches.
+      for (let channel = 1; channel <= 8; channel += 1) {
+        bindValue(`dmx-ch-${channel}`, (element) => {
+          p.channels[channel] = clampNumber(element.value, 0, 255, 0);
+          save();
+        });
+      }
       document.getElementById('dmx-open-editor')?.addEventListener('click', () => window.dmxEditor?.open(clip.id));
     }
     if (clip.type === 'prop') {

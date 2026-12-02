@@ -1,203 +1,56 @@
-# Deploy Showduino Website to GitHub Pages
+# Deploy Showduino Website — GitHub Pages serves, Cloudflare provides the address
 
-This guide will help you deploy all the updated files to your GitHub repository.
+**Single host (Toby's decision, 2026-12-02, W04): GitHub Pages serves the
+site; Cloudflare provides the address / DNS for `show-duino.com`.**
+Cloudflare Pages is **not** used. Firebase Hosting is **retired**
+(see `archive/firebase-hosting-retired-2026-12-02/README.md`).
 
-## Files Prepared for Deployment
+- Serving host: GitHub Pages, from the `main` branch of
+  `sumkindafreak/showduino.com`. Custom domain `show-duino.com` via the
+  `CNAME` file in the repo root — do not delete `CNAME`.
+- Address / DNS: Cloudflare DNS for `show-duino.com` (pointing at GitHub
+  Pages). Whether Cloudflare proxying (orange-cloud) is on, and whether any
+  Cloudflare zone rules apply, is to be confirmed by a live probe after
+  deployment — do not assume any Cloudflare behaviour from this repo.
+- Not used: Cloudflare Pages (`_headers` / `_redirects` were Cloudflare Pages
+  format and have been deleted — they do not apply on GitHub Pages), Firebase
+  Hosting (`firebase.json` / `functions/` retired to `archive/`).
 
-### HTML Files
-- `index.html` - Main landing page
-- `studio.html` - Showduino Studio application
-- `hauntsync.html` - HauntSync cloud platform
+## What GitHub Pages does NOT do (read before assuming a protection is live)
 
-### CSS & JavaScript
-- `style.css` - Main stylesheet
-- `app.js` - Main application logic
-- `js/` directory with 14 JavaScript modules
+- No `_headers`: there is no CSP, HSTS, `X-Frame-Options`, Permissions-Policy
+  or COOP header set from this repo. See
+  `docs/GITHUB_PAGES_SECURITY_HEADERS.md` for exactly what was lost and what
+  (if anything) replaces it. Do not claim those protections are live.
+- No `_redirects`: no redirect file. Retired routes are removed from the repo
+  instead of redirected. Extensionless pretty URLs (`/system` for
+  `system.html`) do **not** work on GitHub Pages — canonical / OG / sitemap
+  URLs using them are a known remaining gap (W05, not fixed by this patch).
+- Everything in the repo is published at its real path, including `.md` docs,
+  `supabase/*.sql`, `tests/`, `tools/` and `archive/`. Do not put secrets or
+  anything that must not be public in this repo.
 
-### Documentation
-- `README.md` - Main documentation
-- `FIREBASE_SETUP.md` - Firebase setup instructions
-- `PAYPAL_SETUP.md` - PayPal integration guide
-- `GITHUB_UPDATE_INSTRUCTIONS.md` - Update instructions
+## Deploy procedure
 
-## Option 1: Deploy via Command Line (Recommended)
+1. Commit to `main` in `sumkindafreak/showduino.com` and push.
+2. GitHub Pages rebuilds automatically (usually 1–2 minutes). Check
+   Settings → Pages in the repo, and the Actions tab, for the deploy status.
+3. Verify: visit `https://show-duino.com` and `https://show-duino.com/studio.html`.
+   Run the **Website production smoke** workflow with `strict=true` against
+   `https://show-duino.com` — note that it must now expect **no** CSP/HSTS
+   headers from the repo (see W06); a strict run that still expects them will
+   fail until its expectations are updated.
+4. Roll back: revert the merge commit on `main` and push; GitHub Pages
+   redeploys the previous commit. There is no separate hosting dashboard to
+   roll back in.
 
-### Step 1: Navigate to your GitHub repository
+## Superseded documents
 
-```bash
-cd /path/to/your/showduino.com
-```
-
-For example:
-```bash
-cd C:\Users\tjpro\Documents\GitHub\showduino.com
-```
-
-### Step 2: Copy all files from deployment folder
-
-Copy all files from `c:\Users\tjpro\Desktop\showduino\github-deployment\*` to your repository folder.
-
-```bash
-# On Windows (PowerShell)
-Copy-Item -Path "c:\Users\tjpro\Desktop\showduino\github-deployment\*" -Destination "." -Recurse -Force
-
-# On Windows (Command Prompt)
-xcopy "c:\Users\tjpro\Desktop\showduino\github-deployment\*" . /E /Y
-
-# On Linux/Mac
-cp -r /path/to/github-deployment/* .
-```
-
-### Step 3: Check what changed
-
-```bash
-git status
-```
-
-### Step 4: Add all changes
-
-```bash
-git add .
-```
-
-### Step 5: Commit with a descriptive message
-
-```bash
-git commit -m "Complete website update with HauntSync, Studio, and Firebase integration"
-```
-
-### Step 6: Push to GitHub
-
-```bash
-git push origin main
-```
-
-If your main branch is called `master` instead of `main`:
-```bash
-git push origin master
-```
-
-### Step 7: Wait for deployment
-
-GitHub Pages usually takes 1-2 minutes to deploy. Your site will be live at:
-- `https://sumkindafreak.github.io/showduino.com/`
-- Or your custom domain: `https://show-duino.com`
-
-## Option 2: Deploy via GitHub Desktop
-
-1. Open GitHub Desktop
-2. Select your `showduino.com` repository
-3. Copy all files from the deployment folder to your repository folder
-4. GitHub Desktop will show all changes
-5. Enter a commit message: "Complete website update"
-6. Click "Commit to main"
-7. Click "Push origin"
-
-## Option 3: Manual Upload via GitHub Website
-
-1. Go to `https://github.com/sumkindafreak/showduino.com`
-2. Click "Add file" > "Upload files"
-3. Drag and drop all files from the deployment folder
-4. Scroll down and click "Commit changes"
-5. Wait for GitHub Pages to deploy
-
-## What's Included
-
-### Core Features
-✅ Responsive landing page with logo and navigation
-✅ Showduino Studio - Full show control interface
-✅ HauntSync - Cloud platform with authentication
-✅ Firebase integration (requires configuration)
-✅ PayPal subscription system (requires configuration)
-✅ Mobile-responsive design
-✅ Offline-capable architecture
-
-### JavaScript Modules
-- `api.js` - SUE device API client
-- `firebase_config.js` - Firebase configuration
-- `firebase_auth.js` - User authentication
-- `firebase_sync.js` - Cloud synchronization
-- `paypal_config.js` - PayPal configuration
-- `paypal_integration.js` - Subscription handling
-- `connection_detector.js` - Network mode detection
-- `shdo_model.js` - Show data model
-- Additional modules for timeline, audio, DMX, LEDs, forum, panels
-
-## Next Steps After Deployment
-
-### 1. Configure Firebase (Optional but Recommended)
-Follow instructions in `FIREBASE_SETUP.md` to enable:
-- User authentication
-- Cloud project sync
-- Community forum
-- Real-time collaboration
-
-### 2. Configure PayPal (For Subscription Features)
-Follow instructions in `PAYPAL_SETUP.md` to enable:
-- Pro subscription ($9.99/month)
-- Enterprise subscription ($29.99/month)
-- Automatic billing
-
-### 3. Test Your Website
-- Visit your GitHub Pages URL
-- Test all three pages (Home, Studio, HauntSync)
-- Try signing up/signing in (after Firebase config)
-- Verify mobile responsiveness
-
-## Troubleshooting
-
-### Site not updating?
-- Clear browser cache (Ctrl+F5 or Cmd+Shift+R)
-- Wait a few minutes for GitHub Pages to deploy
-- Check GitHub Actions tab for deployment status
-
-### 404 errors?
-- Ensure all files are in the root directory
-- Check that `index.html` exists in root
-- Verify repository settings: Settings > Pages > Source = main branch
-
-### Features not working?
-- Check browser console for errors (F12)
-- Verify Firebase/PayPal configuration if using those features
-- Ensure all JavaScript files are loading (Network tab in DevTools)
-
-## File Structure
-
-```
-showduino.com/
-├── index.html
-├── studio.html
-├── hauntsync.html
-├── style.css
-├── app.js
-├── js/
-│   ├── api.js
-│   ├── firebase_config.js
-│   ├── firebase_auth.js
-│   ├── firebase_sync.js
-│   ├── paypal_config.js
-│   ├── paypal_integration.js
-│   ├── connection_detector.js
-│   ├── shdo_model.js
-│   ├── timeline.js
-│   ├── audio_browser.js
-│   ├── dmx_editor.js
-│   ├── led_studio.js
-│   ├── forum.js
-│   └── panels.js
-├── README.md
-├── FIREBASE_SETUP.md
-├── PAYPAL_SETUP.md
-└── GITHUB_UPDATE_INSTRUCTIONS.md
-```
-
-## Support
-
-For issues or questions:
-- Email: showduino38@gmail.com
-- Website: https://show-duino.com
-- GitHub: https://github.com/sumkindafreak/showduino.com
-
----
-
-**Ready to deploy!** Follow the steps above to update your live website.
+- `docs/WEBSITE_PRODUCTION_DEPLOYMENT_W002.md` §1 ("Production is Cloudflare
+  Pages", "GitHub Pages is not the current host") is superseded by this
+  decision. The rest of that doc's release/verification procedure still
+  applies where it does not depend on the host.
+- `DEPLOYMENT_SUMMARY.md`, `GITHUB_UPDATE_INSTRUCTIONS.md` and `START_HERE.md`
+  previously described GitHub Pages deployment with Firebase/PayPal setup;
+  they have been updated to this host (Firebase/PayPal setup sections removed
+  — no paid service is currently offered).

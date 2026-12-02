@@ -80,6 +80,12 @@ exports.createCheckoutSession = onRequest(
 
       const stripe = new Stripe(stripeSecretKey.value());
       const customerId = await findOrCreateCustomer(stripe, user);
+      // W69: a retried request must not create a second Checkout Session.
+      // The client sends one idempotencyToken per checkout attempt (new token
+      // per attempt; reuse the same token only when retrying the same attempt).
+      const clientToken = String((request.body || {}).idempotencyToken || '').trim();
+      if (!clientToken) return sendJson(response, 400, { error: 'idempotencyToken is required.' });
+      const idempotencyKey = `checkout:${user.uid}:${planKey}:${clientToken}`;
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: customerId,
@@ -92,12 +98,12 @@ exports.createCheckoutSession = onRequest(
           metadata: { firebaseUid: user.uid, planKey }
         },
         metadata: { firebaseUid: user.uid, planKey }
-      });
+      }, { idempotencyKey });
 
       return sendJson(response, 200, { url: session.url });
     } catch (error) {
       console.error('createCheckoutSession failed', error);
-      return sendJson(response, error.statusCode || 500, { error: error.message || 'Checkout failed.' });
+      return sendJson(response, 500, { error: 'Checkout could not be started. Please try again.' });
     }
   })
 );
@@ -123,7 +129,7 @@ exports.createPortalSession = onRequest(
       return sendJson(response, 200, { url: session.url });
     } catch (error) {
       console.error('createPortalSession failed', error);
-      return sendJson(response, error.statusCode || 500, { error: error.message || 'Portal request failed.' });
+      return sendJson(response, 500, { error: 'The billing portal could not be opened. Please try again.' });
     }
   })
 );

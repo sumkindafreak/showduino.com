@@ -6,5 +6,8 @@ Disallow: /supabase/
 Disallow: /tests/
 Disallow: /tools/
 Disallow: /archive/
+Disallow: /account
+Disallow: /admin
+Disallow: /profile
 
 Sitemap: https://show-duino.com/sitemap.xml

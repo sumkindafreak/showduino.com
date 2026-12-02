@@ -31,12 +31,15 @@
     'toggle-terminal': () => call(window.toggleTerminal),
 
     // Transport (browser preview only)
-    'preview-play': () => call(editor()?.play?.bind(editor())) || call(window.appPlay),
-    'preview-pause': () => call(editor()?.pause?.bind(editor())) || call(window.appPause),
-    'preview-stop': () => call(editor()?.stop?.bind(editor())) || call(window.appStop),
+    // W35: when no Timeline is open, log it and fall back to the app preview
+    // (which never touches Timeline DOM) instead of throwing on the missing
+    // tl-play-btn. Rewind/loop have no app fallback, so they stop at the log.
+    'preview-play': () => { if (!editor()) console.log('[studio-actions] preview-play: no Timeline open, using app preview'); return call(editor()?.play?.bind(editor())) || call(window.appPlay); },
+    'preview-pause': () => { if (!editor()) console.log('[studio-actions] preview-pause: no Timeline open, using app preview'); return call(editor()?.pause?.bind(editor())) || call(window.appPause); },
+    'preview-stop': () => { if (!editor()) console.log('[studio-actions] preview-stop: no Timeline open, using app preview'); return call(editor()?.stop?.bind(editor())) || call(window.appStop); },
     'preview-panic': () => { call(editor()?.stop?.bind(editor())); call(window.appStop); },
-    'preview-rewind': () => call(editor()?.rewind?.bind(editor())),
-    'preview-loop': () => call(editor()?._toggleLoop?.bind(editor())),
+    'preview-rewind': () => { if (!editor()) { console.log('[studio-actions] preview-rewind ignored: no Timeline open'); return; } return call(editor().rewind.bind(editor())); },
+    'preview-loop': () => { if (!editor()) { console.log('[studio-actions] preview-loop ignored: no Timeline open'); return; } return call(editor()._toggleLoop?.bind(editor())); },
     'seek-to': () => call(window._seekTo),
     'update-bpm': () => call(window._updateBPM),
 
@@ -69,8 +72,7 @@
     'clear-all-data': () => call(window._clearAllData),
     'hs-sign-in': () => call(window._hsSignIn),
     'hs-sign-up': () => call(window._hsSignUp),
-    'firebase-sign-out': () => call(window.firebaseAuth?.signOut?.bind(window.firebaseAuth)),
-    'firebase-google': () => call(window.firebaseAuth?.signInWithGoogle?.bind(window.firebaseAuth)),
+    'supabase-sign-out': () => call(window.ShowduinoSupabase?.signOut?.bind(window.ShowduinoSupabase)),
 
     // Studio v4 panels
     'v4-select-pixel-effect': (arg) => call(v4().selectPixelEffect, arg),

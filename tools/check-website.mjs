@@ -9,8 +9,13 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pages = ['index.html','system.html','studio.html','hauntsync.html','community.html','profile.html','creators.html','creator.html','welcome.html','account.html',
   'tools.html','aboutme.html','docs.html','support.html','privacy.html','terms.html',
-  'feed.html','admin.html','guidelines.html'];
+  'feed.html','admin.html','guidelines.html','404.html'];
 const content = (p) => readFileSync(path.join(root, p), 'utf8');
+// W48: the list above must cover every root *.html page except retired.html
+// (and the deleted meta-refresh stubs, W22). If a new root page is added and
+// not listed here, the check below fails loudly instead of silently skipping it.
+const _rootPages = readdirSync(root).filter((f) => f.endsWith('.html') && f !== 'retired.html');
+for (const _p of _rootPages) assert.ok(pages.includes(_p), `Page not covered by check-website: ${_p}`);
 const localAsset = (url) => {
   if (/^(https?:)?\/\//i.test(url) || url.startsWith('#') || url.startsWith('data:')) return null;
   const pathname = url.split(/[?#]/, 1)[0];

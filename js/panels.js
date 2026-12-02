@@ -88,7 +88,17 @@ window._loadCloudProjects = async () => {
   const list = document.getElementById('cloud-projects-list');
   if (list) list.textContent = 'Loading…';
   try {
-    const projects = await window.firebaseSync?.loadProjects() || [];
+    // W51: Supabase is the live cloud path (Firebase retired, W04).
+    if (!window.ShowduinoSupabase?.enabled()) {
+      if (list) list.textContent = 'Sign in to view cloud projects.';
+      return;
+    }
+    const user = await window.ShowduinoSupabase.getCurrentUser();
+    if (!user) {
+      if (list) list.textContent = 'Sign in to view cloud projects.';
+      return;
+    }
+    const projects = await window.ShowduinoSupabase.listProjects() || [];
     if (!projects.length) {
       if (list) list.innerHTML = '<span style="color:#666;">No cloud projects found.</span>';
       return;
@@ -106,28 +116,40 @@ window._loadCloudProjects = async () => {
     }
   } catch(e) { if (list) list.innerHTML = '<span style="color:#ff4444;">'+panelEsc(e.message)+'</span>'; }
 };
-window._hsSignIn = async () => {
-  const e=document.getElementById('hs-email')?.value, p=document.getElementById('hs-pass')?.value;
-  const err = document.getElementById('hs-auth-err');
-  try { await window.firebaseAuth?.signIn(e,p); } catch(ex) { if(err) err.textContent=ex.message; }
-};
-window._hsSignUp = async () => {
-  const e=document.getElementById('hs-email')?.value, p=document.getElementById('hs-pass')?.value;
-  const err = document.getElementById('hs-auth-err');
-  try { await window.firebaseAuth?.signUp(e,p,''); } catch(ex) { if(err) err.textContent=ex.message; }
-};
+// W51: sign-in lives on the Account page (Supabase Auth). The HauntSync
+// panel no longer renders a sign-in form, so these send the user there.
+// Kept as functions: tests/studio-panels.test.cjs (W02) asserts they exist.
+window._hsSignIn = () => { location.href = 'account.html'; };
+window._hsSignUp = () => { location.href = 'account.html'; };
 window._saveSettings = () => {
-  const snap = parseInt(document.getElementById('settings-snap')?.value) || 1000;
+  // W32: persist every settings control, then apply them through their owners.
+  // Autosave values are milliseconds (10000/30000/60000/0), matching the
+  // select options — not the seconds the original patch assumed.
+  const read = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
+  const settings = {
+    theme: read('settings-theme') || 'dark',
+    autosave: read('settings-autosave') || '30000',
+    snap: read('settings-snap') || '1000',
+    deployTarget: read('settings-showduino-target') || ''
+  };
+  const snap = parseInt(settings.snap, 10) || 1000;
   if (window.timelineEditor) {
     // W62: a snap change rewrites the meaning of existing undo steps, so
     // snapshot the pre-change project (with the old snap) before applying it.
     if (window.timelineEditor._snapMs !== snap && typeof window.timelineEditor._pushUndo === 'function') {
       window.timelineEditor._pushUndo();
     }
-    window.timelineEditor._snapMs = snap;
+    if (typeof window.timelineEditor.setSnapMs === 'function') window.timelineEditor.setSnapMs(snap);
+    else window.timelineEditor._snapMs = snap;
   }
   if (window.state?.project?.config) window.state.project.config.snapMs = snap;
-  localStorage.setItem('showduino_settings', JSON.stringify({ snap }));
+  localStorage.setItem('showduino_settings', JSON.stringify(settings));
+  // Apply theme + autosave interval through the single settings owner.
+  if (window.ShowduinoSettings) window.ShowduinoSettings.apply(settings);
+  else {
+    document.body.classList.remove('theme-dark', 'theme-darker', 'theme-light');
+    document.body.classList.add('theme-' + (settings.theme || 'dark'));
+  }
   const targetInput = document.getElementById('settings-showduino-target');
   if (targetInput && window.ShowduinoDeploy?.setConfiguredTarget) {
     try {
@@ -139,6 +161,16 @@ window._saveSettings = () => {
     }
   }
   alert('Settings saved!');
+};
+
+window._loadSettings = () => {
+  // W32: reflect stored settings in the controls when the panel opens.
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem('showduino_settings')) || {}; } catch (_) {}
+  const set = (id, value) => { const el = document.getElementById(id); if (el && value != null) el.value = value; };
+  set('settings-theme', stored.theme || 'dark');
+  set('settings-autosave', stored.autosave || '30000');
+  set('settings-snap', stored.snap || '1000');
 };
 window._testShowduinoTarget = async () => {
   const input = document.getElementById('settings-showduino-target');
@@ -585,8 +617,8 @@ class PanelManager {
         <td style="padding:6px 10px;color:#eee;">${window.connectionDetector?.getModeLabel() || 'Unknown'}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:6px 10px;color:#888;">Firebase Sync</td>
-        <td style="padding:6px 10px;color:#eee;">${window.firebaseSync?.syncEnabled ? '✅ Enabled' : '❌ Disabled'}</td>
+        <td style="padding:6px 10px;color:#888;">Cloud Sync (Supabase)</td>
+        <td style="padding:6px 10px;color:#eee;">${window.ShowduinoSupabase?.enabled() ? '✅ Enabled' : '❌ Disabled'}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
         <td style="padding:6px 10px;color:#888;">Project</td>
@@ -876,36 +908,33 @@ class PanelManager {
       window._refreshDevices();
     }
     if (panelName === 'hauntsync') {
+      // W51: Supabase is the live auth/cloud path (Firebase retired, W04).
+      // Sign-in lives on the Account page; the panel shows the signed-in
+      // user (or that message) and the cloud list — never a Firebase form.
       const authSection = document.getElementById('hauntsync-auth-content');
       const onlineSection = document.querySelector('.hauntsync-online');
       const offlineSection = document.querySelector('.hauntsync-offline');
       const updateAuth = (user) => {
         if (!authSection) return;
         if (user) {
-          authSection.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#444;display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div><div><div style="color:#eee;font-size:13px;">'+panelEsc(user.displayName||user.email||'User')+'</div><div style="color:#666;font-size:11px;">'+panelEsc(user.email||'')+'</div></div></div>'
-            +'<button class="btn-secondary" style="font-size:12px;" data-sd-click="firebase-sign-out">Sign Out</button>';
+          authSection.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#444;display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div><div><div style="color:#eee;font-size:13px;">'+panelEsc(user.user_metadata?.display_name || user.displayName || user.email || 'User')+'</div><div style="color:#666;font-size:11px;">'+panelEsc(user.email||'')+'</div></div></div>'
+            +'<button class="btn-secondary" style="font-size:12px;" data-sd-click="supabase-sign-out">Sign Out</button>';
           if (navigator.onLine && onlineSection) onlineSection.style.display='block';
           if (offlineSection) offlineSection.style.display = navigator.onLine ? 'none' : 'block';
           window._loadCloudProjects();
         } else {
-          authSection.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px;">'
-            +'<input id="hs-email" type="email" placeholder="Email" style="background:#111;border:1px solid #555;color:#eee;padding:7px;border-radius:4px;font-size:13px;"/>'
-            +'<input id="hs-pass" type="password" placeholder="Password" style="background:#111;border:1px solid #555;color:#eee;padding:7px;border-radius:4px;font-size:13px;"/>'
-            +'<div style="display:flex;gap:8px;">'
-            +'<button class="btn-primary" style="flex:1;font-size:12px;" data-sd-click="hs-sign-in">Sign In</button>'
-            +'<button class="btn-toolbar" style="flex:1;font-size:12px;" data-sd-click="hs-sign-up">Sign Up</button>'
-            +'<button class="btn-toolbar" style="flex:1;font-size:12px;" data-sd-click="firebase-google">Google</button>'
-            +'</div>'
-            +'<div id="hs-auth-err" style="font-size:11px;color:#ff4444;min-height:16px;"></div>'
-            +'</div>';
+          authSection.innerHTML = '<p class="muted">Sign-in lives on the Account page (Supabase Auth). Firebase sign-in was removed — it is not configured on this site.</p>';
           if (onlineSection) onlineSection.style.display='none';
         }
       };
-      if (window.firebaseAuth) window.firebaseAuth.onAuthStateChanged(updateAuth);
-      else updateAuth(null);
+      if (window.ShowduinoSupabase) {
+        window.ShowduinoSupabase.onAuthChanged(updateAuth);
+        window.ShowduinoSupabase.getCurrentUser().then(updateAuth).catch(() => updateAuth(null));
+      } else updateAuth(null);
     }
     if (panelName === 'settings') {
       setTimeout(() => {
+        if (window._loadSettings) window._loadSettings();
         const input = document.getElementById('settings-showduino-target');
         const status = document.getElementById('settings-showduino-target-status');
         const target = window.ShowduinoDeploy?.getConfiguredTarget?.() || '';

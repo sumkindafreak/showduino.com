@@ -1,5 +1,11 @@
 # Instructions to Update Your GitHub Pages Site
 
+**Host (Toby's decision, 2026-12-02, W04): GitHub Pages serves the site from
+`main`; Cloudflare provides the address/DNS for `show-duino.com`. Cloudflare
+Pages is not used. Firebase Hosting is retired (see
+`archive/firebase-hosting-retired-2026-12-02/README.md`). Source of truth:
+`DEPLOY.md`.**
+
 This guide will help you update your GitHub repository with the new Showduino/HauntSync integration.
 
 ## Step 1: Prepare Your Files
@@ -48,11 +54,6 @@ Your site should update automatically at: `https://sumkindafreak.github.io/showd
 - `style.css`
 - `studio.html`
 - `hauntsync.html`
-- `js/firebase_config.js`
-- `js/firebase_auth.js`
-- `js/firebase_sync.js`
-- `js/paypal_config.js`
-- `js/paypal_integration.js`
 - `js/forum.js`
 - `js/api.js`
 - `js/shdo_model.js`
@@ -64,9 +65,6 @@ Your site should update automatically at: `https://sumkindafreak.github.io/showd
 - `js/connection_detector.js`
 - `app.js`
 
-### Optional Files:
-- `FIREBASE_SETUP.md`
-- `PAYPAL_SETUP.md`
 
 ## Notes
 

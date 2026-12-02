@@ -62,7 +62,13 @@
   // captchaToken: Cloudflare Turnstile token when bot protection is on (js/site-captcha.js).
   const withCaptcha = (options, captchaToken) => (captchaToken ? { ...options, captchaToken } : options);
 
-  async function register(email, password, displayName, captchaToken) {
+  // W01: ageConfirmed must be true (the "I am 14 or older" checkbox in
+  // account.html). Refusing here stops the sign-up call itself; the durable
+  // record is confirm_age() (edit 6), called after sign-in — a client flag alone
+  // is never treated as proof. Google sign-in has no register() call, so its gate
+  // is the post-OAuth interstitial + confirmAge() below.
+  async function register(email, password, displayName, captchaToken, ageConfirmed) {
+    if (ageConfirmed !== true) throw new Error('You must be 14 or older to create a Showduino ID.');
     const { data, error } = await getClient().auth.signUp({
       email,
       password,
@@ -107,6 +113,28 @@
     return data;
   }
 
+  // W01: 14+ age gate — client wrappers around the server-side RPCs in
+  // supabase/migrations/20261202120000_w01_age_gate_14plus.sql. confirmAge()
+  // is the only writer of profiles.age_confirmed_at; can_participate() is the
+  // only reader the client uses to decide whether publishing UI may proceed.
+  async function confirmAge() {
+    const { error } = await getClient().rpc('confirm_age');
+    if (error) throw error;
+    return true;
+  }
+  async function getAgeConfirmation() {
+    const user = await getCurrentUser();
+    if (!user) return false;
+    const { data, error } = await getClient().from('profiles').select('age_confirmed_at').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    return Boolean(data?.age_confirmed_at);
+  }
+  async function requireAgeConfirmed() {
+    const { data, error } = await getClient().rpc('can_participate');
+    if (error) throw error;
+    if (data !== true) throw new Error('Confirm you are 14 or older before publishing. Open Account and use \u201cI am 14 years old or older\u201d.');
+    return true;
+  }
   async function requestPasswordReset(email, captchaToken) {
     const { data, error } = await getClient().auth.resetPasswordForEmail(email, withCaptcha({ redirectTo: ACCOUNT_URL }, captchaToken));
     if (error) throw error;
@@ -156,7 +184,7 @@
   async function getProfile() {
     const user = await getCurrentUser();
     if (!user) return null;
-    const { data, error } = await getClient().from('profiles').select('id,display_name,avatar_url,created_at,updated_at').eq('id', user.id).maybeSingle();
+    const { data, error } = await getClient().from('profiles').select('id,display_name,avatar_url,age_confirmed_at,created_at,updated_at').eq('id', user.id).maybeSingle();
     if (error) throw error;
     return data;
   }
@@ -360,6 +388,7 @@
   async function publishCreatorProfile() {
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in before publishing your creator profile.');
+    await requireAgeConfirmed();
     const profile = await getCreatorProfile();
     if (!profile?.username || !/^[a-z0-9_-]{3,30}$/.test(profile.username)) {
       throw new Error('Save a unique creator username before publishing.');
@@ -436,6 +465,7 @@
   async function publishSharedShow(payload) {
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in to share a show.');
+    await requireAgeConfirmed();
     if (!window.HauntSyncShare) throw new Error('Show sharing is not ready yet.');
     window.HauntSyncShare.validate(payload?.document);
     const title = String(payload?.title || '').trim();
@@ -476,6 +506,7 @@
     client: getClient,
     enabled, register, resendConfirmation, signIn, signInWithGoogle, requestPasswordReset, updatePassword, signOut,
     onAuthChanged, getCurrentUser, getProfile, getCreatorProfile, saveCreatorProfile, uploadCreatorAvatar, removeCreatorAvatar, saveProject, listProjects, loadProject, deleteProject,
+    confirmAge, getAgeConfirmation, requireAgeConfirmed,
     getOwnCreatorPublication, publishCreatorProfile, unpublishCreatorProfile,
     listPublicCreators, getPublicCreator, listPublicCreatorShows,
     listSharedShows, loadSharedShow, publishSharedShow, removeSharedShow

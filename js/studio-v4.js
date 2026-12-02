@@ -84,7 +84,7 @@
     p.b = clamp(p.b ?? 200, 0, 255, 200);
     p.secondary = p.secondary || '#101820';
     p.brightness = clamp(p.brightness ?? 255, 0, 255, 255);
-    p.speed = clamp(p.speed ?? 120, 1, 1000, 120);
+    p.speed = clamp(p.speed ?? 50, 1, 1000, 50); // W38: one speed default (deploy value, 50)
     p.fadeMs = clamp(p.fadeMs ?? 0, 0, 600000, 0);
     p.blackoutAtEnd = Boolean(p.blackoutAtEnd);
     return p;
@@ -709,7 +709,7 @@
           bind('v4-pixel-colour', (el) => { const [r,g,b]=rgbFromHex(el.value); p.r=r;p.g=g;p.b=b; clip.color=el.value; });
           bind('v4-pixel-secondary', (el) => { p.secondary = el.value; });
           bind('v4-pixel-brightness', (el) => { p.brightness = clamp(el.value,0,255,255); });
-          bind('v4-pixel-speed', (el) => { p.speed = clamp(el.value,1,1000,120); });
+          bind('v4-pixel-speed', (el) => { p.speed = clamp(el.value,1,1000,50); }); // W38: default 50
           bind('v4-pixel-fade', (el) => { p.fadeMs = clamp(el.value,0,600000,0); });
           bind('v4-pixel-blackout', (el) => { p.blackoutAtEnd = el.checked; });
           document.getElementById('v4-open-pixel-lab')?.addEventListener('click', () => openPanel('playback'));

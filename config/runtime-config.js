@@ -30,6 +30,12 @@ window.SHOWDUINO_CONFIG = Object.freeze({
     provider: 'turnstile',
     siteKey: ''
   },
+  // W39: Google sign-in redirect. When googleSignIn is enabled, redirectTo is
+  // derived at runtime from window.location.origin + '/welcome.html' against
+  // the allowlist below — do not hard-code the production URL here.
+  googleCallback: {
+    allowlistOrigins: ['https://show-duino.com']
+  },
   stripe: {
     publishableKey: '',
     checkoutEndpoint: '/api/createCheckoutSession',

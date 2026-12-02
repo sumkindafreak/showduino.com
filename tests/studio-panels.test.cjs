@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
 // Load the real base manager and v4 registrations in Studio script order.
 const context = vm.createContext({
   console,
-  document: { addEventListener() {}, querySelector() { return null; } },
+  document: { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, getElementById() { return null; } },
   localStorage: { getItem() { return null; } },
-  setTimeout() {},
+  setTimeout() {}, clearInterval() {}, setInterval() { return 0; },
 });
 context.window = context;
 context.addEventListener = () => {};
@@ -41,7 +41,16 @@ vm.runInContext(app.slice(start, end), context, { filename: 'app.js:loadPanel' }
     await context.loadPanel(panel);
     assert.match(context.workspace.innerHTML, /<div\b/, `${panel} should render HTML`);
     assert.equal(messages.at(-1).message, `Loaded panel: ${panel}`);
+    // W02: no panel may ship an embedded <script> block — innerHTML never runs it.
+    assert.doesNotMatch(context.workspace.innerHTML, /<script\b/, `${panel} must not contain an embedded <script> block`);
   }
+  // W02: every panel function must exist at load time, before any panel opens.
+  for (const name of ['_scanWifi', '_connectWifi', '_setLEDLine', '_clearLEDLine', '_setRelay', '_updateBPM', '_seekTo', '_clearPlaybackInterval', '_refreshDevices', '_loadCloudProjects', '_hsSignIn', '_hsSignUp', '_saveSettings', '_testShowduinoTarget', '_clearLogs', '_clearAutosave', '_clearAllData']) {
+    assert.equal(typeof context.window[name], 'function', `window.${name} must be a function after panels.js loads`);
+  }
+  // W02 (report's named assertion): Save Settings must be callable after loadPanel().
+  await context.loadPanel('settings');
+  assert.equal(typeof context.window._saveSettings, 'function', 'window._saveSettings must be a function after loadPanel("settings")');
   // Repeat after switching away: registration must stay callable.
   await context.loadPanel('help');
   assert.match(context.workspace.innerHTML, /STUDIO QUICK GUIDE/);

@@ -54,7 +54,7 @@ async function get(path, opts = {}) {
 }
 const lines = { public: [], blocked: [], served: [], fixes: [] };
 
-const isHtml404 = (r) => r.res.status === 404 || (r.res.status === 200 && /<title>[^<]*(not found|404)/i.test(r.body.slice(0, 3000)));
+const isHtml404 = (r) => r.res.status === 404;
 
 (async () => {
   note('notice', `Probing ${base} (read-only)`);

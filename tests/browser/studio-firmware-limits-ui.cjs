@@ -64,7 +64,7 @@ const diagnostics = (page) => page.evaluate(async () => {
     checks = await diagnostics(page);
     const slots17 = checks.find((c) => c.text.includes('Pixel segment slots'));
     assert.strictEqual(slots17.level, 'error', '17 pixel cues on one device are an error');
-    assert.match(slots17.text, /16 segment slots/);
+    assert.match(slots17.text, /no free pixel segment slot.*\(16 slots\)/);
     await exportFile(page);
     assert.match(await logText(page), /The P4 will refuse this file/, 'export warns about what the P4 refuses');
 

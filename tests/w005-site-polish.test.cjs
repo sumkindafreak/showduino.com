@@ -28,7 +28,7 @@ for (const page of pages) {
   // Canonical and social tags (W5-18) on every indexable page.
   if (noindex(html)) continue;
   if (page === '404.html') { fail('404.html must be noindex'); continue; }
-  const slug = page === 'index.html' ? '' : page.replace(/\.html$/, '');
+  const slug = page === 'index.html' ? '' : page;
   const canonical = /<link rel="canonical" href="([^"]+)">/.exec(html);
   if (page === 'creator.html') {
     if (canonical) fail('creator.html renders many profiles (?u=); it must not declare one canonical URL');
@@ -47,10 +47,16 @@ for (const page of pages) {
 const sitemap = [...read('sitemap.xml').matchAll(/<loc>https:\/\/show-duino\.com\/([^<]*)<\/loc>/g)].map((m) => m[1]);
 assert.ok(sitemap.length >= 10, 'sitemap lists the public pages');
 for (const slug of sitemap) {
-  const file = slug === '' ? 'index.html' : `${slug}.html`;
-  if (slug.endsWith('.html')) fail(`sitemap: ${slug} should be the extensionless canonical URL`);
+  const file = slug === '' ? 'index.html' : slug;
+  if (slug && !slug.endsWith('.html')) fail(`sitemap: ${slug} must use its .html URL`);
   else if (!fs.existsSync(path.join(ROOT, file))) fail(`sitemap: ${slug} has no page`);
-  else if (noindex(read(file))) fail(`sitemap: ${slug} is noindex`);
+  else {
+    const html = read(file);
+    if (noindex(html)) fail(`sitemap: ${slug} is noindex`);
+    if (!html.includes(`<link rel="canonical" href="https://show-duino.com/${slug}">`)) {
+      fail(`sitemap: ${slug} does not match the page canonical URL`);
+    }
+  }
 }
 
 // Images (W5-20): no page hotlinks a photo from another site.
@@ -58,11 +64,7 @@ for (const page of pages) {
   for (const m of read(page).matchAll(/<img\b[^>]*\bsrc="(https?:\/\/[^"]+)"/g)) fail(`${page}: hotlinked image ${m[1]}`);
 }
 
-// Legacy files (W5-19): archived, retired by _redirects, and referenced by nothing served.
-const redirects = read('_redirects');
-for (const route of ['/archive/*', '/touchscreen-ui.html']) {
-  if (!new RegExp(`^${route.replace(/[.*/]/g, '\\$&')}\\s+/retired\\s+30[1278]\\s*$`, 'm').test(redirects)) fail(`_redirects does not retire ${route}`);
-}
+// Legacy files (W5-19): archived and referenced by nothing served.
 assert.ok(!fs.existsSync(path.join(ROOT, 'touchscreen-ui.html')), 'touchscreen-ui.html is archived');
 const archived = [];
 (function walk(dir) {

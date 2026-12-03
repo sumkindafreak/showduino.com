@@ -81,8 +81,14 @@ const metaKeyDoc = show({}); metaKeyDoc.metadata = { ['k'.repeat(40)]: 1 };
 assert.ok(!L.inspect(metaKeyDoc).problems.some((p) => p.field === 'keys'), 'long key in skipped metadata is accepted');
 // The pixel slot message names the device and the 16-slot limit.
 const slots = L.checks(show({ pixel: 17, audio: 0 })).find((c) => c.title === 'Pixel segment slots');
-assert.match(slots.detail, /17 pixel cues target ".+"; the P4 has 16 segment slots/);
+assert.match(slots.detail, /no free pixel segment slot on ".+" \(P4 has 16 segment slots\)/);
 // Hostile text is only ever reported, never interpreted.
 const hostile = L.checks(show({ label: '<img src=x onerror=alert(1)>'.repeat(4) }));
 assert.ok(hostile.find((c) => c.title === 'P4 compatibility').detail.includes('<img src=x'), 'detail is plain text for the caller to escape');
 console.log(`PASS: Studio P4 limit checker matches the firmware compiler on ${Object.keys(CASES).length} exported shows.`);
+
+const reused = show({pixel:17,audio:0,pixelParams:{segment:0}});
+assert.ok(!L.inspect(reused).problems.some(p=>p.field==='pixelSlots'), 'sequential explicit segment reuse is valid');
+const overlap = show({pixel:17,audio:0,pixelParams:{segment:0}});
+overlap.clips.forEach(c=>{c.startMs=0;});
+assert.ok(L.inspect(overlap).problems.some(p=>p.field==='pixelSlots'), '17 overlapping effects are refused');

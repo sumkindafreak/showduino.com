@@ -806,7 +806,9 @@
     var merged = {};
     Object.keys(defaults).forEach(function (key) { merged[key] = defaults[key]; });
     Object.keys(p).forEach(function (key) { merged[key] = p[key]; });
-    merged.segment = clamp(merged.segment != null ? merged.segment : merged.segmentId, 0, PIXEL_SEGMENT_SLOTS - 1, 0);
+    var chosen = authoredSegment(merged, null);
+    if (chosen === null) delete merged.segment;
+    else merged.segment = chosen;
     merged.startPixel = clamp(merged.startPixel, 0, 100000, 0);
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
@@ -827,7 +829,7 @@
     var fx = canonicalizeEffect(merged.effect);
     merged.effect = fx || 'SOLID';
     if (!merged.segmentName || merged.segmentName === 'Segment A') {
-      merged.segmentName = 'Segment ' + merged.segment;
+      merged.segmentName = merged.segment == null ? 'Auto segment' : 'Segment ' + merged.segment;
     }
     return merged;
   }

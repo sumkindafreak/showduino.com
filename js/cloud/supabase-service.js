@@ -299,10 +299,10 @@
     const user = await getCurrentUser();
     if (!user) throw new Error('Sign in before uploading a profile photo.');
     if (!file || !Object.hasOwn(AVATAR_TYPES, file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
-    await assertAvatarMagicBytes(file);
     if (!Number.isFinite(file.size) || file.size < 1 || file.size > AVATAR_MAX_BYTES) {
       throw new Error('Profile photos must be 2 MB or smaller.');
     }
+    await assertAvatarMagicBytes(file);
     const uuid = window.crypto?.randomUUID?.();
     if (!uuid) throw new Error('Profile photo upload requires a secure HTTPS browser.');
     const previous = await getCreatorProfile();

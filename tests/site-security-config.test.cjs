@@ -1,4 +1,4 @@
-/* W002: static guard for the hosting security configuration (Cloudflare Pages). */
+/* W002: static guard for the hosting security configuration (GitHub Pages). */
 const fs = require('fs');
 const assert = require('assert');
 const { execFileSync } = require('child_process');
@@ -40,11 +40,20 @@ for (const [name, value] of [['default-src', "default-src 'self'"], ['object-src
 assert.ok(/connect-src [^;]*https:\/\/fczxcvlyydcqdhjkejmd\.supabase\.co/.test(csp), 'connect-src allows the Showduino Supabase project');
 execFileSync(process.execPath, ['tools/csp-inline-hashes.mjs', '--check'], { stdio: 'inherit' });
 
-// 3. Legacy and non-site paths are not served.
-const redirects = fs.readFileSync('_redirects', 'utf8');
-for (const path of ['/HauntSyncForum_Configured/*', '/preview/*', '/supabase/*', '/functions/*', '/tests/*', '/docs/*', '/.github/*', '/firebase.json', '/firestore.rules',
-  '/archive/*', '/touchscreen-ui', '/touchscreen-ui.html']) {
-  assert.ok(new RegExp('^' + path.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\s+/retired\\s+30[1278]\\s*$', 'm').test(redirects), `_redirects does not retire ${path}`);
+// 3. GitHub Pages excludes source-only files and does not revive removed routes.
+assert.strictEqual(fs.readFileSync('CNAME', 'utf8').trim(), 'show-duino.com');
+assert.ok(!fs.existsSync('.nojekyll'), 'Pages must process Jekyll exclusions');
+const publishing = fs.readFileSync('_config.yml', 'utf8');
+assert.match(publishing, /^exclude:\s*$/m, 'Pages has a source exclusion list');
+const excluded = publishing.split('\n')
+  .filter(line => line.startsWith('  - '))
+  .map(line => line.slice(4).trim());
+const retired = ['HauntSyncForum_Configured', 'preview', 'touchscreen-ui', 'touchscreen-ui.html', 'firebase.json', 'firestore.rules'];
+for (const path of retired) {
+  assert.ok(!fs.existsSync(path), `retired route is back in the source: ${path}`);
+}
+for (const path of retired.concat(['supabase', 'functions', 'tests', 'tools', 'docs', '.github', 'archive'])) {
+  assert.ok(excluded.includes(path), `Pages must exclude ${path}`);
 }
 assert.ok(fs.existsSync('retired.html'), 'retired.html exists');
-console.log(`Site security config: ${pages.length} pages checked for SRI, headers present, legacy paths retired.`);
+console.log(`Site security config: ${pages.length} pages checked for SRI, headers and publishing exclusions.`);

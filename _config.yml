@@ -1,0 +1,15 @@
+# Keep development and archive files out of the GitHub Pages build.
+exclude:
+  - .github
+  - HauntSyncForum_Configured
+  - archive
+  - docs
+  - firebase.json
+  - firestore.rules
+  - functions
+  - preview
+  - supabase
+  - tests
+  - tools
+  - touchscreen-ui
+  - touchscreen-ui.html

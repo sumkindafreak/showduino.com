@@ -50,21 +50,23 @@ async function openSounds(page) {
     { name: HOSTILE, mimeType: 'audio/wav', buffer: wav() },
     { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not audio') }
   ]);
-  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 4, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 3, null, { timeout: 10000 });
   let r = await rows(page);
   const byName = Object.fromEntries(r.map((x) => [x.name, x]));
   assert.ok(/Audio Node ✓/.test(byName['good.wav'].badge), 'compatible WAV marked playable');
   assert.ok(/Won’t play/.test(byName['hires.wav'].badge), '24-bit WAV flagged');
-  assert.ok(/Won’t play/.test(byName['roar.mp3'].badge), 'MP3 flagged');
+  assert.ok(!byName['roar.mp3'], 'MP3 is excluded from the production library');
   assert.ok(byName[HOSTILE], 'hostile name shown as plain text');
   assert.strictEqual(byName[HOSTILE].useDisabled, true, 'name that does not fit a cue cannot be used');
-  assert.ok(/notes\.txt: not an audio file/.test(await page.textContent('.sounds-section:first-of-type .sounds-status')), 'non-audio file skipped with a reason');
-  console.log('PASS  import: 4 sounds added, badges match the Audio Node rule, non-audio skipped');
+  const importStatus = await page.textContent('.sounds-section:first-of-type .sounds-status');
+  assert.match(importStatus, /roar\.mp3: Studio production audio requires a \.wav file/);
+  assert.match(importStatus, /notes\.txt: Studio production audio requires a \.wav file/);
+  console.log('PASS  import: 3 WAV files added, compatibility badges checked, MP3 and non-audio skipped');
 
   // 2. Persist across reload.
   await page.reload({ waitUntil: 'load' });
   await openSounds(page);
-  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 4, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 3, null, { timeout: 10000 });
   console.log('PASS  library kept in this browser after reload');
 
   // 3. Use in the selected timeline audio cue.
@@ -88,11 +90,11 @@ async function openSounds(page) {
   console.log('PASS  "Use in selected cue" sets the audio cue file name');
 
   // 4. Remove one; stays removed after reload.
-  await page.evaluate(() => [...document.querySelectorAll('.sounds-section:first-of-type .sounds-row')].find((r) => r.querySelector('.sounds-name').textContent === 'roar.mp3').querySelector('button.btn-secondary').click());
-  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 3, null, { timeout: 10000 });
+  await page.evaluate(() => [...document.querySelectorAll('.sounds-section:first-of-type .sounds-row')].find((r) => r.querySelector('.sounds-name').textContent === 'hires.wav').querySelector('button.btn-secondary').click());
+  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 2, null, { timeout: 10000 });
   await page.reload({ waitUntil: 'load' });
   await openSounds(page);
-  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 3, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('.sounds-section:first-of-type .sounds-row').length === 2, null, { timeout: 10000 });
   console.log('PASS  remove deletes from this browser and stays removed after reload');
 
   // 5. Nothing executed; no page errors.

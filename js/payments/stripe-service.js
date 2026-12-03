@@ -40,7 +40,7 @@
     assertEnabled();
     const config = getConfig();
     // W18: the client sends only planKey. The price is decided server-side
-    // (functions/index.js allowlist); config.plans[] is no longer trusted.
+    // and the client-side plan configuration is display-only.
     if (!['creator', 'pro', 'enterprise'].includes(planKey)) throw new Error(`Unknown plan: ${planKey}.`);
 
     const result = await authenticatedRequest(config.stripe.checkoutEndpoint, {

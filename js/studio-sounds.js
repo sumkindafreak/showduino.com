@@ -26,7 +26,7 @@
   const PLAY_PREFIX = 'AUDIO:NODE:PLAY:';
   const TIMELINE_COMMAND_MAX = 63;
   const MAX_CUE_NAME = TIMELINE_COMMAND_MAX - PLAY_PREFIX.length;
-  const AUDIO_EXT = /\.(wav|wave|mp3|ogg|oga|flac|m4a|aac)$/i;
+  const AUDIO_EXT = /\.wav$/i;
   const NODE_RATES = [8000, 16000, 22050, 32000, 44100, 48000];
 
   /* ── Pure helpers (exported for tests) ──────────────────────────── */
@@ -160,7 +160,7 @@
       const skipped = [];
       for (const file of Array.from(fileList || [])) {
         const name = String(file.name || 'sound');
-        if (!(String(file.type || '').startsWith('audio/') || AUDIO_EXT.test(name))) { skipped.push(`${name}: not an audio file`); continue; }
+        if (!AUDIO_EXT.test(name)) { skipped.push(`${name}: Studio production audio requires a .wav file`); continue; }
         if (file.size > MAX_FILE_BYTES) { skipped.push(`${name}: larger than ${formatSize(MAX_FILE_BYTES)}`); continue; }
         if (this.items.length >= MAX_FILES) { skipped.push(`${name}: library is full (${MAX_FILES} files)`); continue; }
         if (this.totalBytes() + file.size > MAX_TOTAL_BYTES) { skipped.push(`${name}: library storage limit reached`); continue; }
@@ -328,7 +328,7 @@
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = 'audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac';
+    input.accept = '.wav,audio/wav,audio/x-wav';
     input.className = 'sounds-file-input';
     input.id = 'sounds-file-input';
     input.addEventListener('change', async () => { if (input.files?.length) await importFiles(input.files, status); input.value = ''; });

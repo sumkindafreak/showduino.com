@@ -71,7 +71,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start the isolated API
         run: |
-          POSTGREST_BIN="$RUNNER_TEMP/bin/postgrest" TMPDIR="$RUNNER_TEMP" tools/community-api-env.sh start | tee -a "$GITHUB_ENV"
+          set -euo pipefail
+          POSTGREST_JWT_SECRET="$(openssl rand -hex 32)"
+          AUTHENTICATOR_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGREST_JWT_SECRET"
+          echo "::add-mask::$AUTHENTICATOR_PASSWORD"
+          export POSTGREST_JWT_SECRET AUTHENTICATOR_PASSWORD
+          POSTGREST_BIN="$RUNNER_TEMP/bin/postgrest" TMPDIR="$RUNNER_TEMP" tools/community-api-env.sh start | grep '^POSTGREST_URL=' >> "$GITHUB_ENV"
+          printf 'POSTGREST_JWT_SECRET=%s\n' "$POSTGREST_JWT_SECRET" >> "$GITHUB_ENV"
       - name: End-to-end community data tests
         run: node tests/api/community-api.test.cjs
       - name: Full-stack browser test (real pages, real supabase-js, real PostgREST)

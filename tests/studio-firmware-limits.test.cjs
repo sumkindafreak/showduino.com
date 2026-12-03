@@ -10,7 +10,7 @@ const { webcrypto } = require('crypto');
 global.window = global; global.crypto = webcrypto;
 global.document = { addEventListener() {}, querySelector() { return null; }, getElementById() { return null; }, createElement() { return {}; }, body: { appendChild() {} } };
 global.CustomEvent = class { constructor(t, i = {}) { this.type = t; this.detail = i.detail; } };
-for (const f of ['js/shdo_model.js', 'js/studio-package.js', 'js/studio-firmware-limits.js']) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
+for (const f of ['js/shdo_model.js', 'js/showduino-pixel-authoring.js', 'js/studio-package.js', 'js/studio-firmware-limits.js']) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f });
 
 function show(spec) {
   const p = SHDOModel.createProject(spec.name || 'Boundary show');
@@ -29,7 +29,15 @@ function show(spec) {
     const c = SHDOModel.createClip(au.id, 'audio', i * 1000 + 500, 900, spec.label || `Sting ${i}`); c.routing.nodeId = 'audio-node';
     Object.assign(c.params, { file: spec.file || `sting${i % 9}.wav`, volume: 80 }); p.clips.push(c);
   }
-  return ShowduinoPackage.toShdo(p);
+  const doc = ShowduinoPackage.toShdo(p);
+  // Exercise raw compiler boundaries rather than the editor's value clamping.
+  for (const clip of doc.clips.filter(c => c.type === 'pixel')) {
+    delete clip.action.params.segment;
+    if (spec.pixelParams && clip.targetDeviceId === doc.devices.find(d => d.binding?.route === 'p4-show-pixels')?.id) {
+      Object.assign(clip.action.params, spec.pixelParams);
+    }
+  }
+  return doc;
 }
 
 // [spec, firmware status, fits 48 KB as exported]
@@ -81,7 +89,7 @@ const metaKeyDoc = show({}); metaKeyDoc.metadata = { ['k'.repeat(40)]: 1 };
 assert.ok(!L.inspect(metaKeyDoc).problems.some((p) => p.field === 'keys'), 'long key in skipped metadata is accepted');
 // The pixel slot message names the device and the 16-slot limit.
 const slots = L.checks(show({ pixel: 17, audio: 0 })).find((c) => c.title === 'Pixel segment slots');
-assert.match(slots.detail, /17 pixel cues target ".+"; the P4 has 16 segment slots/);
+assert.match(slots.detail, /no free pixel segment slot.*16 slots/);
 // Hostile text is only ever reported, never interpreted.
 const hostile = L.checks(show({ label: '<img src=x onerror=alert(1)>'.repeat(4) }));
 assert.ok(hostile.find((c) => c.title === 'P4 compatibility').detail.includes('<img src=x'), 'detail is plain text for the caller to escape');

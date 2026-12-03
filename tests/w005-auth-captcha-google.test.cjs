@@ -59,7 +59,7 @@ function accountPage(config, captcha) {
   // 1. Service layer passes the token through to supabase-js, and omits it when off.
   const calls = [];
   const svc = serviceWith(calls);
-  await svc.register('a@example.test', 'long-enough-password', 'A', 'tok-1');
+  await svc.register('a@example.test', 'long-enough-password', 'A', 'tok-1', true);
   await svc.signIn('a@example.test', 'long-enough-password', 'tok-2');
   await svc.requestPasswordReset('a@example.test', 'tok-3');
   await svc.resendConfirmation('a@example.test', 'tok-4');
@@ -90,9 +90,11 @@ function accountPage(config, captcha) {
   await page.node('login-form').listeners.submit({ preventDefault() {} });
   await page.node('forgot-password-button').listeners.click();
   page.node('register-email').value = 'b@example.test'; page.node('register-password').value = 'y'.repeat(14); page.node('register-name').value = 'B';
+  page.node('register-age-confirm').checked = true;
   await page.node('register-form').listeners.submit({ preventDefault() {} });
   await page.node('resend-confirmation-button').listeners.click();
-  assert.deepEqual(page.calls.map((c) => [c[0], c[1].at(-1)]), [
+  assert.equal(page.calls.find(([action]) => action === 'register')[1][4], true, 'sign-up sends age confirmation');
+  assert.deepEqual(page.calls.map(([action, args]) => [action, action === 'register' ? args[3] : args.at(-1)]), [
     ['signIn', 'turnstile-1'], ['requestPasswordReset', 'turnstile-2'], ['register', 'turnstile-3'], ['resendConfirmation', 'turnstile-4']]);
   assert.equal(resets, 4, 'widget reset after every request');
 

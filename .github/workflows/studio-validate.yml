@@ -74,6 +74,9 @@ jobs:
       - name: Run beginner First Show authoring regression test
         run: node tests/studio-first-show.test.cjs
 
+      - name: Studio refuses what the P4 firmware refuses (W005, verdicts from the firmware compiler)
+        run: node tests/studio-firmware-limits.test.cjs
+
       - name: Review mobile branding, project preservation and wizard accessibility
         run: node tests/studio-mobile-brand-review.test.cjs
 
@@ -113,8 +116,6 @@ jobs:
 
       - name: Google sign-in flag and Turnstile token plumbing (W005)
         run: node tests/w005-auth-captcha-google.test.cjs
-      - name: Studio refuses what the P4 firmware refuses (W005, verdicts from the firmware compiler)
-        run: node tests/studio-firmware-limits.test.cjs
 
       - name: No plain-HTTP hardware probes from the HTTPS website (W005)
         run: node tests/studio-https-no-lan-probe.test.cjs

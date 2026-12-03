@@ -729,54 +729,46 @@
     return clamp(slot, 0, PIXEL_SEGMENT_SLOTS - 1, fallbackSlot);
   }
 
-  // W11 — SINGLE SOURCE OF TRUTH for pixel segment slots.
-  // Allocate distinct authored segments first, then auto-assign the lowest
-  // free slot to every other pixel clip. Duplicate authored segments are a
-  // named error (two clips must never compile to the same SEGMENT:n).
-  // Clips are keyed by object identity in the returned Map.
-  // NOTE: PIXEL_SEGMENT_SLOTS is 16 as coded here; firmware truth (16 vs 32)
-  // is UNVERIFIED — see the W11 header before changing this number.
+  // Mirror the current P4 compiler: automatic slots advance monotonically;
+  // explicit slots may be reused when free. A held cue occupies its slot forever.
   function allocatePixelSegments(clips) {
-    var slots = new Map();
-    var errors = [];
-    var used = {};
-    var list = Array.isArray(clips) ? clips : [];
-    // Pass 1: distinct authored segments first.
+    var slots = new Map(), resetDuration = new Set(), errors = [], warnings = [];
+    var outputs = new Map(), counts = Object.create(null);
+    var list = (Array.isArray(clips) ? clips : []).filter(Boolean).slice()
+      .sort(function (a, b) { return Number(a.startMs) - Number(b.startMs); });
     list.forEach(function (clip) {
-      if (!clip || clip.enabled === false) return;
-      var type = String((clip.action && clip.action.type) || clip.type || '').toLowerCase();
+      if (clip.enabled === false || clip.command) return;
+      var type = String(clip.type || (clip.action && clip.action.type) || '').toLowerCase();
       if (type !== 'pixel') return;
-      var params = (clip.action && clip.action.params) || clip.params || {};
-      var authored = authoredSegment(params, null);
-      if (authored === null || authored === undefined || !isFinite(authored)) return;
+      var params = clip.params || (clip.action && clip.action.params) || {};
+      var raw = params.segment;
+      var explicit = typeof raw === 'number' && Number.isInteger(raw) && raw >= 0
+        ? Math.min(raw, PIXEL_SEGMENT_SLOTS - 1) : null;
       var device = String(clip.targetDeviceId || (clip.action && clip.action.targetDeviceId) || '(unbound)');
-      var key = device + ':' + authored;
-      if (used[key]) {
-        errors.push((clip.name || 'Unnamed pixel cue') + ': segment ' + authored +
-          ' on "' + device + '" is already used by "' + used[key] +
-          '". Give each pixel cue its own segment or leave the segment unset to auto-assign.');
-        return;
+      if (!outputs.has(device)) outputs.set(device, { next: 0, busy: [], timed: [] });
+      var state = outputs.get(device);
+      var start = Number(clip.startMs) || 0, duration = Number(clip.durationMs) || 0;
+      var wanted = explicit === null ? state.next++ : explicit;
+      var slot = wanted;
+      var busy = function (n) { return (state.busy[n] || 0) > start; };
+      if (slot < PIXEL_SEGMENT_SLOTS && busy(slot)) {
+        slot = 0;
+        while (slot < PIXEL_SEGMENT_SLOTS && busy(slot)) slot++;
+        if (slot < PIXEL_SEGMENT_SLOTS) warnings.push((clip.name || 'Pixel cue') +
+          ': requested segment ' + wanted + ' is busy; using segment ' + slot + '.');
       }
-      used[key] = clip.name || 'Unnamed pixel cue';
-      slots.set(clip, authored);
-    });
-    // Pass 2: lowest free slot per device for the rest.
-    list.forEach(function (clip) {
-      if (!clip || clip.enabled === false || slots.has(clip)) return;
-      var type = String((clip.action && clip.action.type) || clip.type || '').toLowerCase();
-      if (type !== 'pixel') return;
-      var device = String(clip.targetDeviceId || (clip.action && clip.action.targetDeviceId) || '(unbound)');
-      var slot = 0;
-      while (slot < PIXEL_SEGMENT_SLOTS && used[device + ':' + slot]) slot += 1;
+      counts[device] = Math.max(counts[device] || 0, slot + 1);
       if (slot >= PIXEL_SEGMENT_SLOTS) {
-        errors.push((clip.name || 'Unnamed pixel cue') + ': no free pixel segment slot on "' +
-          device + '" (' + PIXEL_SEGMENT_SLOTS + ' slots). Move some cues to another pixel device.');
+        errors.push((clip.name || 'Pixel cue') + ': no free pixel segment slot on "' + device +
+          '" (' + PIXEL_SEGMENT_SLOTS + ' slots). Reuse an explicit segment after its effect ends.');
         return;
       }
-      used[device + ':' + slot] = clip.name || 'Unnamed pixel cue';
       slots.set(clip, slot);
+      if (!duration && state.timed[slot]) resetDuration.add(clip);
+      state.timed[slot] = duration > 0;
+      state.busy[slot] = duration > 0 ? Math.min(4294967295, start + duration) : Infinity;
     });
-    return { slots: slots, errors: errors };
+    return { slots: slots, resetDuration: resetDuration, errors: errors, warnings: warnings, counts: counts };
   }
 
   function defaultPixelParams() {
@@ -814,7 +806,9 @@
     var merged = {};
     Object.keys(defaults).forEach(function (key) { merged[key] = defaults[key]; });
     Object.keys(p).forEach(function (key) { merged[key] = p[key]; });
-    merged.segment = clamp(merged.segment != null ? merged.segment : merged.segmentId, 0, PIXEL_SEGMENT_SLOTS - 1, 0);
+    var chosen = authoredSegment(merged, null);
+    if (chosen === null) delete merged.segment;
+    else merged.segment = chosen;
     merged.startPixel = clamp(merged.startPixel, 0, 100000, 0);
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
@@ -835,7 +829,7 @@
     var fx = canonicalizeEffect(merged.effect);
     merged.effect = fx || 'SOLID';
     if (!merged.segmentName || merged.segmentName === 'Segment A') {
-      merged.segmentName = 'Segment ' + merged.segment;
+      merged.segmentName = merged.segment == null ? 'Auto segment' : 'Segment ' + merged.segment;
     }
     return merged;
   }

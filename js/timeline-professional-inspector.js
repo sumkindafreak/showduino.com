@@ -161,8 +161,8 @@
         ${field('audio-file', 'Audio file (on the Audio Node SD card)', p.file || '', 'text', 'placeholder="scream.wav" spellcheck="false" autocomplete="off"')}
         <p class="inspector-note audio-file-status" id="audio-file-status" role="status" aria-live="polite"></p>
         ${rangeField('audio-volume', 'Volume', p.volume ?? 100, 0, 100)}
-        <div class="inspector-grid">${field('audio-fade-in', 'Fade in (ms)', p.fadeIn || 0, 'number', 'min="0" step="50"')}${field('audio-fade-out', 'Fade out (ms)', p.fadeOut || 0, 'number', 'min="0" step="50"')}</div>
-        <div class="inspector-grid">${rangeField('audio-pan', 'Pan', p.pan ?? 0, -100, 100)}${field('audio-rate', 'Playback rate', p.rate ?? 1, 'number', 'min="0.25" max="4" step="0.05"')}</div>
+        <p class="inspector-note">Production playback supports file, volume and loop. Fade, pan and rate are not compiled.</p>
+        ${(Number(p.fadeIn || 0) || Number(p.fadeOut || 0) || Number(p.pan || 0) || Number(p.rate ?? 1) !== 1) ? '<button type="button" id="audio-clear-legacy">Clear unsupported legacy audio settings</button>' : ''}
         ${checkboxField('audio-loop', 'Loop audio', Boolean(p.loop))}
       </section>`;
     }
@@ -177,15 +177,13 @@
     }
 
     if (clip.type === 'lighting' || clip.type === 'pixel') {
-      // W37: the line limit lives in js/showduino-pixel-constants.js (32).
-      const pixelLineMax = (window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32;
       const colour = hexFromRgb(p.r ?? 255, p.g ?? 255, p.b ?? 255);
       return `<section class="inspector-section"><h4>${clip.type === 'pixel' ? 'Pixel effect' : 'Lighting effect'}</h4>
         ${field('light-colour', 'Colour', colour, 'color')}
         ${rangeField('light-brightness', 'Brightness', p.brightness ?? 255, 0, 255)}
         ${selectField('light-effect', 'Effect', p.effect || 'solid', ['solid','fade','pulse','flash','strobe','rainbow','chase','sparkle','flicker'])}
-        <div class="inspector-grid">${field('light-speed', 'Speed', p.speed ?? 50, 'number', 'min="1" max="1000"')}${field('light-fade', 'Fade (ms)', p.fadeMs ?? 0, 'number', 'min="0" step="10"')}</div>
-        ${clip.type === 'pixel' ? `<div class="inspector-grid">${field('pixel-line', 'Pixel line', p.line ?? 1, 'number', 'min="1" max="' + pixelLineMax + '"')}${field('pixel-count', 'Pixel count', p.length ?? p.count ?? 0, 'number', 'min="0"')}</div>` : ''}
+        <div class="inspector-grid">${field('light-speed', 'Speed', p.speed ?? 50, 'number', 'min="1" max="100"')}${field('light-fade', 'Fade (ms)', p.fadeMs ?? 0, 'number', 'min="0" step="10"')}</div>
+        ${clip.type === 'pixel' ? `<div class="inspector-grid"><p class="inspector-note">One physical line per output; use pixel ranges.</p>${field('pixel-count', 'Pixel count', p.length ?? p.count ?? 0, 'number', 'min="0"')}</div>` : ''}
         ${checkboxField('light-blackout', 'Blackout at clip end', Boolean(p.blackoutAtEnd))}
       </section>`;
     }
@@ -259,15 +257,16 @@
         out.textContent = `${st.label}: ${st.text}` + ((st.rule?.warnings || []).length ? ' ' + st.rule.warnings.join(' ') : '');
       };
       showAudioStatus();
-      document.getElementById('audio-file')?.addEventListener('input', showAudioStatus); bindRange('audio-volume', 'volume', 0, 100, 100); bindNumber('audio-fade-in', 'fadeIn', 0, 600000, 0); bindNumber('audio-fade-out', 'fadeOut', 0, 600000, 0); bindRange('audio-pan', 'pan', -100, 100, 0); bindNumber('audio-rate', 'rate', 0.25, 4, 1); bindCheck('audio-loop', 'loop');
+      document.getElementById('audio-file')?.addEventListener('input', showAudioStatus); bindRange('audio-volume', 'volume', 0, 100, 100); bindCheck('audio-loop', 'loop');
+      document.getElementById('audio-clear-legacy')?.addEventListener('click', (event) => { for (const key of ['fadeIn','fadeOut','pan','rate']) delete p[key]; save(); event.currentTarget?.remove(); });
     }
     if (clip.type === 'relay') {
       bindText('relay-output', 'out'); bindText('relay-mode', 'mode'); bindNumber('relay-pulse', 'pulseMs', 0, 600000, 0); bindCheck('relay-state', 'state'); bindCheck('relay-safe-off', 'safeOff');
     }
     if (clip.type === 'lighting' || clip.type === 'pixel') {
       bindValue('light-colour', (element) => { const [r, g, b] = rgbFromHex(element.value); p.r = r; p.g = g; p.b = b; clip.color = element.value; save(); });
-      bindRange('light-brightness', 'brightness', 0, 255, 255); bindText('light-effect', 'effect'); bindNumber('light-speed', 'speed', 1, 1000, 50); /* W38: deploy default (50), not 100 */ bindNumber('light-fade', 'fadeMs', 0, 600000, 0); bindCheck('light-blackout', 'blackoutAtEnd');
-      if (clip.type === 'pixel') { bindNumber('pixel-line', 'line', 1, (window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32, 1); bindValue('pixel-count', (element) => { const value = clampNumber(element.value, 0, 100000, 0); p.length = value; p.count = value; save(); }); } // W37: the field edits length (the field deploy reads); count stays as a synced alias
+      bindRange('light-brightness', 'brightness', 0, 255, 255); bindText('light-effect', 'effect'); bindNumber('light-speed', 'speed', 1, 100, 50); /* W38: deploy default (50), not 100 */ bindNumber('light-fade', 'fadeMs', 0, 600000, 0); bindCheck('light-blackout', 'blackoutAtEnd');
+      if (clip.type === 'pixel') { bindValue('pixel-count', (element) => { const value = clampNumber(element.value, 0, 100000, 0); p.length = value; p.count = value; save(); }); } // W37: the field edits length (the field deploy reads); count stays as a synced alias
     }
     if (clip.type === 'dmx') {
       p.channels = p.channels || {};

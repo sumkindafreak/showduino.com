@@ -24,7 +24,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const SESSION = { access_token: 'header.' + Buffer.from(JSON.stringify({ sub: USER.id, exp: now() + 3600, role: 'authenticated' })).toString('base64url') + '.sig',
   token_type: 'bearer', expires_in: 3600, expires_at: now() + 3600, refresh_token: 'w002-refresh', user: USER };
 const PROFILE = { id: USER.id, display_name: 'W002 Publisher', username: 'w002_publisher', bio: 'Builds scary corridors.', creator_focus: 'Haunted attractions',
-  website_url: 'https://example.test/', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at, haunt_name: null };
+  website_url: 'https://example.test/', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at, age_confirmed_at: USER.created_at, haunt_name: null };
 const P = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=(window.__xss||0)+1</script>';
 const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 'hostile_creator', display_name: 'Evil' + P, bio: 'Bio' + P,
   creator_focus: 'Focus' + P, website_url: 'javascript:window.__xss=1', avatar_url: 'http://tracker.example.test/pixel.png',
@@ -47,6 +47,9 @@ const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 
       if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') writes.push({ m, path: url.pathname, search: url.search, body: req.postData() });
       if (url.pathname === '/auth/v1/user') return json(200, USER);
       if (url.pathname === '/auth/v1/token') return json(200, SESSION);
+      if (url.pathname === '/rest/v1/rpc/can_participate') {
+        return json(200, Boolean(PROFILE.age_confirmed_at));
+      }
       if (url.pathname === '/rest/v1/profiles') return json(200, one ? PROFILE : [PROFILE]);
       if (url.pathname === '/rest/v1/creator_publications') {
         if (m === 'POST') { published = { ...JSON.parse(req.postData()), published_at: '2026-10-17T00:00:00Z' }; return json(201, one ? published : [published]); }
@@ -75,7 +78,7 @@ const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 
     assert.strictEqual(dels.length, 1, 'one unpublish request');
     assert.ok(dels[0].search.includes('creator_id=eq.' + USER.id), 'unpublish targets only the own row');
     pass('unpublish deletes only the signed-in user\'s publication');
-    const other = writes.filter((w) => !['/rest/v1/creator_publications', '/rest/v1/profiles', '/auth/v1/token'].includes(w.path));
+    const other = writes.filter((w) => !['/rest/v1/creator_publications', '/rest/v1/profiles', '/rest/v1/rpc/can_participate', '/auth/v1/token'].includes(w.path));
     assert.deepStrictEqual(other, [], 'no other writes');
     assert.deepStrictEqual(errors, []);
     await context.close();

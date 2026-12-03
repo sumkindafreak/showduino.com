@@ -21,6 +21,7 @@ global.setTimeout = setTimeout;
 global.clearTimeout = clearTimeout;
 const load = (path) => vm.runInThisContext(fs.readFileSync(path, 'utf8'), { filename: path });
 load('js/shdo_model.js');
+load('js/showduino-pixel-authoring.js');
 load('js/studio-package.js');
 load('js/showduino-mosfet-authoring.js');
 load('js/studio-deploy.js');

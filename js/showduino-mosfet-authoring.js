@@ -137,7 +137,16 @@
   }
 
   function compileClip(clip, device, pushCommand, errors) {
-    var p = migrateParams(clip && clip.params);
+    // Compile raw authored values; UI migration/clamping must not change the
+    // P4 compiler's fallback semantics or conceal an explicitly unsafe flag.
+    var p = (clip && clip.params) || {};
+    if (p.safeOff === false) {
+      errors.push((clip && clip.name || 'MOSFET') + ': safeOff=false is forbidden.');
+      return;
+    }
+    function firmwareU32(value, min, max, fallback) {
+      return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+    }
     var nodeId = canonicalNodeId(
       (device && (device.binding && device.binding.nodeId || device.nodeId || device.id)) ||
       (clip && clip.routing && clip.routing.nodeId)
@@ -146,7 +155,7 @@
       errors.push((clip && clip.name || 'MOSFET') + ': MOSFET Node ID missing or invalid.');
       return;
     }
-    var ch = parseOutIndex(p.out || (clip && clip.routing && clip.routing.output));
+    var ch = parseOutIndex(p.out || 'out1');
     if (!ch) {
       errors.push((clip && clip.name || 'MOSFET') + ': output must be OUT1–OUT4.');
       return;
@@ -154,8 +163,7 @@
     var startMs = Math.max(0, Number(clip.startMs) || 0);
     var durationMs = Math.max(0, Number(clip.durationMs) || 0);
     var endMs = startMs + durationMs;
-    var duty = clamp(p.duty, 0, 100, 100);
-    if (p.state === false) duty = 0;
+    var duty = firmwareU32(p.duty, 0, 100, 100);
     var mode = normaliseMode(p.mode);
 
     function add(timeMs, rest) {
@@ -167,17 +175,23 @@
       pushCommand(timeMs, cmd);
     }
 
+    if (p.state === false) {
+      add(startMs, 'OUT:' + ch + ':OFF');
+      return;
+    }
+
     if (mode === 'pulse') {
-      var pulseMs = clamp(p.pulseMs || durationMs || 500, 1, DURATION_MAX_MS, 500);
+      var pulseMs = firmwareU32(p.pulseMs || durationMs || 500, 1, DURATION_MAX_MS, 500);
       if (duty <= 0) add(startMs, 'OUT:' + ch + ':OFF');
       else add(startMs, 'OUT:' + ch + ':PULSE:' + duty + ':' + pulseMs);
-      add(endMs, 'OUT:' + ch + ':OFF');
+      // The current P4 compiler emits an end OFF for a positive clip duration.
+      if (durationMs > 0) add(endMs, 'OUT:' + ch + ':OFF');
       return;
     }
 
     if (mode === 'fade') {
-      var fadeIn = clamp(p.fadeInMs, 0, DURATION_MAX_MS, 0);
-      var fadeOut = clamp(p.fadeOutMs, 0, DURATION_MAX_MS, 0);
+      var fadeIn = firmwareU32(p.fadeInMs, 0, DURATION_MAX_MS, 0);
+      var fadeOut = firmwareU32(p.fadeOutMs, 0, DURATION_MAX_MS, 0);
       if (fadeOut > durationMs) fadeOut = durationMs;
       if (fadeIn > 0 && duty > 0) add(startMs, 'OUT:' + ch + ':FADE:' + duty + ':' + fadeIn);
       else if (duty > 0) add(startMs, 'OUT:' + ch + ':LEVEL:' + duty);
@@ -185,7 +199,7 @@
       if (fadeOut > 0) {
         var fadeStart = Math.max(startMs, endMs - fadeOut);
         add(fadeStart, 'OUT:' + ch + ':FADE:0:' + fadeOut);
-      } else {
+      } else if (durationMs > 0) {
         add(endMs, 'OUT:' + ch + ':OFF');
       }
       return;
@@ -194,7 +208,7 @@
     /* hold (includes legacy pwm) */
     if (duty <= 0) add(startMs, 'OUT:' + ch + ':OFF');
     else add(startMs, 'OUT:' + ch + ':LEVEL:' + duty);
-    add(endMs, 'OUT:' + ch + ':OFF');
+    if (durationMs > 0) add(endMs, 'OUT:' + ch + ':OFF');
   }
 
   root.ShowduinoMosfetAuthoring = {

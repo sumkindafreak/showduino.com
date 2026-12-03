@@ -56,7 +56,7 @@
     const nodeLower = node.toLowerCase();
     const pixels = window.ShowduinoPixelAuthoring;
     switch (clip?.type) {
-      case 'audio': return 'audio-node';
+      case 'audio': return (clip?.routing?.route === 'p4-ambience' || nodeLower === 'p4' || nodeLower === 'p4-ambience') ? 'p4-ambience' : 'audio-node';
       case 'mosfet': return 'mosfet-node';
       case 'trigger': return 'input-node';
       case 'pixel':
@@ -80,7 +80,7 @@
     const nodeLower = node.toLowerCase();
     const pixels = window.ShowduinoPixelAuthoring;
     switch (clip?.type) {
-      case 'audio': return 'audio-node';
+      case 'audio': return (clip?.routing?.route === 'p4-ambience' || nodeLower === 'p4' || nodeLower === 'p4-ambience') ? 'p4-ambience' : 'audio-node';
       case 'mosfet': return 'mosfet-node';
       case 'trigger': return 'input-node';
       case 'pixel':
@@ -393,7 +393,7 @@
     };
   }
 
-  function validateShdo(document) {
+  function validateShdo(document, { forRuntime = true } = {}) {
     const errors = [];
     if (!document || typeof document !== 'object') errors.push('Document is not an object.');
     if (document?.schema !== SCHEMA_NAME) errors.push(`Unsupported SHDO schema ${document?.schema || '(missing)'}.`);
@@ -409,6 +409,27 @@
     ['devices', 'tracks', 'clips', 'markers', 'scenes', 'assets'].forEach((field) => {
       if (!Array.isArray(document?.[field])) errors.push(`${field} must be an array.`);
     });
+    const devices = new Map((Array.isArray(document?.devices) ? document.devices : []).map(d => [String(d?.id), d]));
+    const supported = new Set(['audio', 'pixel', 'mosfet', 'lamp', 'lighting', 'fx', 'test', 'log']);
+    for (const clip of forRuntime && Array.isArray(document?.clips) ? document.clips : []) {
+      if (!clip || clip.enabled === false) continue;
+      const type = String(clip.type || clip.action?.type || '').toLowerCase();
+      const name = clip.name || clip.id || 'Unnamed clip';
+      if (clip.command) continue; // Explicit runtime commands are validated by firmware.
+      if (!supported.has(type)) errors.push(`${name}: ${type || 'unknown'} has no P4 compiler.`);
+      const params = clip.params || clip.action?.params || {};
+      if (type === 'audio') {
+        if (['fadeIn','fadeOut','pan'].some(k => Number(params[k] ?? 0) !== 0) ||
+            Number(params.rate ?? 1) !== 1) errors.push(`${name}: fade/pan/rate are not supported by production playback. Clear legacy audio settings.`);
+        if (params.volume !== undefined && (!Number.isInteger(params.volume) || params.volume < 0 || params.volume > 100))
+          errors.push(`${name}: audio volume must be an integer from 0 to 100.`);
+      }
+
+      if (['lamp', 'lighting', 'fx'].includes(type)) {
+        const device = devices.get(String(clip.targetDeviceId || clip.action?.targetDeviceId || ''));
+        if (device?.binding?.route !== 'lamp-node') errors.push(`${name}: requires a lamp-node binding.`);
+      }
+    }
     return { valid: errors.length === 0, errors };
   }
 
@@ -416,7 +437,7 @@
     if (!document || typeof document !== 'object') throw new Error('This is not a valid Showduino project file.');
     if (document.schema !== SCHEMA_NAME) return ensurePackageMetadata(clone(document));
 
-    const validation = validateShdo(document);
+    const validation = validateShdo(document, { forRuntime: false });
     if (!validation.valid) throw new Error(validation.errors[0]);
     const devices = Array.isArray(document.devices) ? clone(document.devices) : [];
     const deviceById = new Map(devices.map((device) => [String(device.id), device]));

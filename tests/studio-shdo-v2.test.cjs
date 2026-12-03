@@ -28,6 +28,7 @@ function load(path) {
 }
 
 load('js/shdo_model.js');
+load('js/showduino-pixel-authoring.js');
 load('js/studio-package.js');
 // Match the production script order: deploy uses the MOSFET authoring compiler.
 load('js/showduino-mosfet-authoring.js');
@@ -80,7 +81,7 @@ assert.strictEqual(restored.tracks.length, 2);
 assert.strictEqual(restored.clips.length, 2);
 assert.strictEqual(restored.clips.find((clip) => clip.type === 'audio').params.file, 'monster_roar.wav');
 assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').params.effect, 'LIGHTNING');
-assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').routing.nodeId, 'p4-local');
+assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').routing.nodeId, 'p4');
 
 const plan = ShowduinoDeploy.compileShdoForStage(shdo);
 assert.strictEqual(plan.ok, true, plan.errors.join('\n'));
@@ -112,3 +113,60 @@ tampered.safety.emergency.autoResume = true;
 assert.strictEqual(ShowduinoPackage.validateShdo(tampered).valid, false);
 
 console.log(`SHDO v2 round trip passed: ${shdo.devices.length} devices, ${shdo.clips.length} clips, ${plan.commands.length} P4 commands.`);
+
+for (const type of ['relay','trigger','dmx','video','prop','fx','lighting']) {
+  const bad = JSON.parse(JSON.stringify(shdo));
+  bad.clips.push({id:'unsupported',name:'Unsupported',type,enabled:true});
+  assert.equal(ShowduinoPackage.validateShdo(bad).valid,false,type);
+  bad.clips.at(-1).enabled=false;
+  assert.equal(ShowduinoPackage.validateShdo(bad).valid,true,type+' disabled');
+}
+const ambienceProject = SHDOModel.createProject('Ambience');
+const ambienceTrack = SHDOModel.createTrack('audio','Background',0);
+ambienceProject.tracks.push(ambienceTrack);
+const ambience = SHDOModel.createClip(ambienceTrack.id,'audio',0,1000,'Machine');
+ambience.routing.nodeId='p4'; ambience.routing.route='p4-ambience'; ambience.params.file='machine.wav';
+ambienceProject.clips.push(ambience);
+const ambienceDoc = ShowduinoPackage.toShdo(ambienceProject);
+assert.equal(ambienceDoc.devices.find(d=>d.id===ambienceDoc.clips[0].targetDeviceId).binding.route,'p4-ambience');
+const timed = {type:'pixel',targetDeviceId:'p4',startMs:0,durationMs:100,params:{segment:0}};
+const held = {type:'pixel',targetDeviceId:'p4',startMs:100,durationMs:0,params:{segment:0}};
+const overlap = {type:'pixel',targetDeviceId:'p4',startMs:101,durationMs:100,params:{segment:0}};
+const allocated = ShowduinoPixelAuthoring.allocatePixelSegments([overlap,held,timed]);
+assert.equal(allocated.slots.get(timed),0);
+assert.equal(allocated.slots.get(held),0);
+assert.equal(allocated.resetDuration.has(held),true);
+assert.equal(allocated.slots.get(overlap),1);
+assert.equal(allocated.errors.length,0);
+
+const handPixel = {type:'pixel',name:'Hand authored',targetDeviceId:'local',startMs:0,durationMs:100,
+  params:{segment:0,startPixel:2,length:7,effect:'FIRE',r:255,g:1,b:2}};
+const pixelDoc = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'local',binding:{route:'p4-show-pixels',nodeId:'p4',pixelCount:100}}],clips:[handPixel]};
+const handPlan = ShowduinoDeploy.compileShdoForStage(pixelDoc);
+assert.ok(handPlan.ok, handPlan.errors.join('; '));
+assert.ok(handPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:RANGE:2:7'));
+assert.ok(handPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:FX:FIRE'));
+const tooMany = {...pixelDoc,clips:Array.from({length:60},(_,i)=>({...handPixel,startMs:i*200}))};
+const oversizePlan = ShowduinoDeploy.compileShdoForStage(tooMany);
+assert.ok(oversizePlan.commands.length > 512);
+assert.ok(!oversizePlan.ok && oversizePlan.errors.some(e=>e.includes('512')));
+
+function checkMosfet(params,durationMs,expected) {
+  const commands=[],errors=[];
+  ShowduinoMosfetAuthoring.compileClip({name:'MOSFET',startMs:0,durationMs,params},
+    {binding:{nodeId:'MOSFET-01'}},(time,command)=>commands.push([time,command.split(':OUT:')[1]]),errors);
+  assert.deepStrictEqual(errors,[]);
+  assert.deepStrictEqual(commands,expected);
+}
+checkMosfet({state:false,duty:100,mode:'pulse'},1000,[[0,'1:OFF']]);
+checkMosfet({duty:40,mode:'hold'},0,[[0,'1:LEVEL:40']]);
+checkMosfet({duty:100,mode:'pulse',pulseMs:600001},1000,[[0,'1:PULSE:100:500'],[1000,'1:OFF']]);
+checkMosfet({duty:40,mode:'fade',fadeInMs:600001,fadeOutMs:600001},1000,[[0,'1:LEVEL:40'],[1000,'1:OFF']]);
+
+const overlapAudio = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'First',targetDeviceId:'audio',startMs:0,durationMs:1000,params:{file:'same.wav',volume:60}},
+  {type:'audio',name:'Second',targetDeviceId:'audio',startMs:500,durationMs:1500,params:{file:'same.wav',volume:60}}
+]};
+const overlapPlan = ShowduinoDeploy.compileShdoForStage(overlapAudio);
+assert.ok(overlapPlan.ok,overlapPlan.errors.join('; '));
+assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP').map(c=>c.timeMs),[2000]);

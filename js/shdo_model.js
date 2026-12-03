@@ -109,7 +109,7 @@ class SHDOModel {
   static _defaultParams(type) {
     switch (type) {
       case 'audio':
-        return { file: '', volume: 100, loop: false, fadeIn: 0, fadeOut: 0, pan: 0, rate: 1 };
+        return { file: '', volume: 100, loop: false };
       case 'fx':
         return { effect: 'custom', intensity: 100, rampIn: 0, rampOut: 0, safeStop: true };
       case 'relay':
@@ -122,7 +122,6 @@ class SHDOModel {
         }
         return {
           line: 1,
-          segment: 0,
           segmentMode: 'range',
           segmentName: 'Segment A',
           startPixel: 0,

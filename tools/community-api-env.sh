@@ -27,6 +27,7 @@ run supabase/migrations/20261017090000_w002_baseline_live_schema.sql
 run supabase/tests/w004_owner_fixture.sql
 run supabase/migrations/20261018100000_w004_roles_and_community.sql
 run supabase/migrations/20261023090000_w005_community_protection.sql
+run supabase/migrations/20261203163000_clear_removed_community_images.sql
 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -v pw="$AUTH_PW" > /dev/null <<'SQL'
 select format('create role authenticator login noinherit password %L', :'pw')
  where not exists (select 1 from pg_roles where rolname = 'authenticator') \gexec

@@ -53,7 +53,7 @@
       const shown = bad[0] === ' ' ? 'a space' : `"${bad[0]}"`;
       return { ok: false, code: 'BAD_CHAR', reason: `The Audio Node refuses ${shown} in file names. Use only letters, numbers, _ - . and /. Rename the file (for example ${suggestName(rel)}).`, warnings };
     }
-    if (!/\.wav$/i.test(rel)) return { ok: false, code: 'BAD_EXT', reason: 'The Audio Node plays .wav files only (16-bit PCM). Convert the sound to WAV.', warnings };
+    if (!/\.wav$/i.test(rel)) return { ok: false, code: 'BAD_EXT', reason: 'Studio production authoring requires .wav (16-bit PCM). MP3 firmware playback is experimental and not bench-verified. Convert the sound to WAV.', warnings };
     if (raw.length > CUE_NAME_MAX) {
       return { ok: false, code: 'CUE_TOO_LONG', reason: `"${raw}" is ${raw.length} characters; with the timeline command it must be ${CUE_NAME_MAX} or fewer. Use a shorter name.`, warnings };
     }

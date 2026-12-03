@@ -81,12 +81,14 @@
   // Google sign-in stays hidden until the founder has enabled the provider in Supabase
   // and proved a real login (W5-05); then set features.googleSignIn = true.
   function googleEnabled() { return window.SHOWDUINO_CONFIG?.features?.googleSignIn === true; }
-  function showSignedOut() { if (recoveryMode) return; elements.authForms.hidden=false; elements.googlePanel.hidden=!googleEnabled(); elements.accountPanel.hidden=true; elements.recoveryPanel.hidden=true; elements.hauntsyncNext.hidden=true; }
+  function showSignedOut() { if (recoveryMode) return; elements.authForms.hidden=false; elements.googlePanel.hidden=!googleEnabled(); elements.accountPanel.hidden=true; elements.recoveryPanel.hidden=true; elements.hauntsyncNext.hidden=true; if (elements.ageConfirmPanel) elements.ageConfirmPanel.hidden = true; }
   async function showSignedIn(user, revision = accountRevision) {
     if (recoveryMode) return; elements.authForms.hidden=true; elements.googlePanel.hidden=true; elements.accountPanel.hidden=false; elements.recoveryPanel.hidden=true;
     // W01: Google returnees and pre-gate accounts confirm here before any
     // publishing UI is shown. Local Studio use is not blocked by this view gate.
-    if (await showAgeInterstitialIfNeeded()) { await renderProjects(user, revision); return; }
+    const needsAgeConfirmation = await showAgeInterstitialIfNeeded(revision);
+    if (revision !== accountRevision || recoveryMode) return;
+    if (needsAgeConfirmation) { await renderProjects(user, revision); return; }
     elements.hauntsyncNext.hidden = !welcomesHauntSync;
     let displayName=user.user_metadata?.display_name || 'Showduino Creator'; try { const profile=await window.ShowduinoSupabase.getProfile(); if(profile?.display_name) displayName=profile.display_name; } catch (_) {}
     if (revision !== accountRevision || recoveryMode) return;
@@ -189,12 +191,13 @@
       elements.ageConfirmButton.disabled = false;
     }
   }
-  async function showAgeInterstitialIfNeeded() {
+  async function showAgeInterstitialIfNeeded(revision) {
     // Returns true when the interstitial is shown (caller must not show the
     // signed-in publishing UI yet). Existing accounts created before this gate
     // are asked once, on next sign-in; nothing about them is deleted.
     let confirmed = false;
     try { confirmed = await window.ShowduinoSupabase.getAgeConfirmation(); } catch (_) { confirmed = false; }
+    if (revision !== accountRevision || recoveryMode) return false;
     if (confirmed) { if (elements.ageConfirmPanel) elements.ageConfirmPanel.hidden = true; return false; }
     if (elements.ageConfirmPanel) elements.ageConfirmPanel.hidden = false;
     if (elements.accountPanel) elements.accountPanel.hidden = true;

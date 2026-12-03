@@ -32,16 +32,16 @@
       secondary: '#101820',
       brightness: effect === 'blackout' ? 0 : 255,
       effect,
-      speed: 120,
+      speed: 50,
       fadeMs: 0,
       blackoutAtEnd: false
     };
   }
 
   const PRESETS = [
-    { name: 'Audio Cue', type: 'audio', icon: 'AUD', durationMs: 5000, params: { file: '', volume: 100, loop: false, fadeIn: 0, fadeOut: 0, pan: 0, rate: 1 } },
-    { name: 'Impact Hit', type: 'audio', icon: 'AUD', durationMs: 1200, params: { file: 'impact.wav', volume: 100, loop: false, fadeIn: 0, fadeOut: 120, pan: 0, rate: 1 } },
-    { name: 'Ambient Loop', type: 'audio', icon: 'AUD', durationMs: 15000, params: { file: 'ambience.wav', volume: 70, loop: true, fadeIn: 1000, fadeOut: 1000, pan: 0, rate: 1 } },
+    { name: 'Audio Cue', type: 'audio', icon: 'AUD', durationMs: 5000, params: { file: '', volume: 100, loop: false } },
+    { name: 'Impact Hit', type: 'audio', icon: 'AUD', durationMs: 1200, params: { file: 'impact.wav', volume: 100, loop: false } },
+    { name: 'Ambient Loop', type: 'audio', icon: 'AUD', durationMs: 15000, params: { file: 'ambience.wav', volume: 70, loop: true } },
 
     { name: 'Relay Pulse', type: 'relay', icon: 'RLY', durationMs: 500, params: { out: 'out1', mode: 'pulse', state: true, pulseMs: 500, safeOff: true } },
     { name: 'Relay Hold', type: 'relay', icon: 'RLY', durationMs: 3000, params: { out: 'out1', mode: 'hold', state: true, pulseMs: 0, safeOff: true } },

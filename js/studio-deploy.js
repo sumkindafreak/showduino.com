@@ -15,7 +15,7 @@
   const STAGE_CAPABILITY = 'studio-ram-timeline-upload';
   const REQUEST_TIMEOUT_MS = 7000;
   const TIMELINE_COMMAND_MAX = 63;
-  const TIMELINE_MAX_CUES = 2048;
+  const TIMELINE_MAX_CUES = 512;
   const PIXEL_SEGMENT_SLOTS = 16;
   const TARGET_STORAGE_KEY = 'showduino_target_url';
 
@@ -26,6 +26,10 @@
     try {
       const url = new URL(withScheme);
       if (!url.hostname) return '';
+      // Keep the stricter embedded Studio host check in the shared implementation.
+      const plainHost = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(url.hostname);
+      const ipv6 = /^\[[0-9a-f:.]+\]$/i.test(url.hostname);
+      if (!plainHost && !ipv6) return '';
       url.pathname = '';
       url.search = '';
       url.hash = '';
@@ -146,7 +150,7 @@
     });
   }
 
-  function compileAudio(clip, action, device, commands, errors, warnings) {
+  function compileAudio(clip, action, device, commands, errors, warnings, emitEndStop) {
     if (device?.binding?.route !== 'audio-node') {
       errors.push(`${clip.name}: target is not bound to the Specialist Audio Node.`);
       return;
@@ -179,10 +183,10 @@
     const volume = Math.round(clamp(action.params?.volume, 0, 100, 100));
     addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
     addCommand(commands, errors, start, `AUDIO:NODE:${action.params?.loop ? 'LOOP' : 'PLAY'}:${file}`, clip.name);
-    if (clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
+    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
   }
 
-  function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings) {
+  function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings, resetDuration) {
     const pixels = window.ShowduinoPixelAuthoring;
     const route = device?.binding?.route || '';
     const prefixBase = pixels?.commandPrefix?.(device) ||
@@ -237,6 +241,7 @@
     addCommand(commands, errors, clip.startMs, `${prefix}:RANDOMNESS:${randomness}`, clip.name);
     addCommand(commands, errors, clip.startMs, `${prefix}:REVERSE:${reverse}`, clip.name);
     if (clip.durationMs > 0) addCommand(commands, errors, clip.startMs, `${prefix}:DURATION:${clip.durationMs}`, clip.name);
+    else if (resetDuration) addCommand(commands, errors, clip.startMs, `${prefix}:DURATION:0`, clip.name);
     addCommand(commands, errors, clip.startMs, `${prefix}:START`, clip.name);
     if (clip.durationMs > 0 && params.blackoutAtEnd === true) {
       addCommand(commands, errors, clip.startMs + clip.durationMs, `${prefix}:STOP`, `${clip.name} stop`);
@@ -255,7 +260,6 @@
     const warnings = [];
     const commands = [];
     const devices = new Map((shdo?.devices || []).map((device) => [String(device.id), device]));
-    const pixelSlots = Object.create(null);
 
     if (shdo?.schema !== window.ShowduinoPackage?.SCHEMA_NAME) {
       return { ok: false, errors: ['Deployment requires canonical SHDO v2.'], warnings, commands, uploadCommands: [] };
@@ -264,43 +268,59 @@
     const clips = (shdo.clips || []).filter((clip) => clip.enabled !== false)
       .slice().sort((a, b) => Number(a.startMs) - Number(b.startMs));
 
-    // W11: one allocation pass for the whole show (single source of truth in
-    // showduino-pixel-authoring.js). Duplicate authored segments are errors.
-    const pixelAllocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments
-      ? window.ShowduinoPixelAuthoring.allocatePixelSegments(clips)
-      : null;
-    if (pixelAllocation?.errors?.length) errors.push(...pixelAllocation.errors);
+    const pixelAllocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments?.(clips);
+    if (pixelAllocation) {
+      errors.push(...pixelAllocation.errors);
+      warnings.push(...pixelAllocation.warnings);
+    }
 
-    clips.forEach((clip) => {
-      const action = clip.action || {};
-      const type = String(action.type || clip.type || '').toLowerCase();
-      const targetDeviceId = action.targetDeviceId || clip.targetDeviceId || '';
+    clips.forEach((clip, index) => {
+      // Use clip fields for hand-authored SHDO and action fields for Studio exports.
+      const action = { ...(clip.action || {}), params: clip.params || clip.action?.params || {} };
+      const type = String(clip.type || action.type || '').toLowerCase();
+      const targetDeviceId = clip.targetDeviceId || action.targetDeviceId || '';
+      if (type === 'audio') {
+        const p = action.params;
+        if (['fadeIn','fadeOut','pan'].some(key => Number(p[key] ?? 0) !== 0) || Number(p.rate ?? 1) !== 1) {
+          errors.push(`${clip.name}: unsupported legacy fade/pan/rate; clear those settings.`); return;
+        }
+        if (p.volume !== undefined && (!Number.isInteger(p.volume) || p.volume < 0 || p.volume > 100)) {
+          errors.push(`${clip.name}: volume must be an integer from 0 to 100.`); return;
+        }
+      }
+      if (type === 'pixel' && Number(action.params.line ?? 1) !== 1)
+        warnings.push(`${clip.name}: legacy pixel line ${action.params.line} is not a separate output; routing uses the selected device and pixel range.`);
+
       const device = targetDeviceId ? devices.get(String(targetDeviceId)) : null;
 
       if (type === 'audio') {
         if (!device) errors.push(`${clip.name}: no logical Audio Node target.`);
-        else compileAudio(clip, action, device, commands, errors, warnings);
+        else {
+          const end = Number(clip.startMs) + Number(clip.durationMs);
+          const superseded = Number(clip.durationMs) > 0 && clips.slice(index + 1).some(later => {
+            if (Number(later.startMs) >= end || later.command ||
+                String(later.type || later.action?.type || '').toLowerCase() !== 'audio') return false;
+            const next = devices.get(String(later.targetDeviceId || later.action?.targetDeviceId || ''));
+            return next?.binding?.route === device.binding?.route;
+          });
+          if (superseded) warnings.push(`${clip.name}: a later clip takes ownership of the same audio output; obsolete end STOP omitted.`);
+          compileAudio(clip, action, device, commands, errors, warnings, !superseded);
+        }
       } else if (type === 'pixel') {
         if (!device) errors.push(`${clip.name}: no logical pixel target.`);
         else {
-          // W11: the allocator owns slot assignment. The old sequential
-          // counter (pixelSlots) is only a fallback when the allocator is
-          // unavailable, so authored clips can no longer collide with it.
-          let slot = pixelAllocation ? pixelAllocation.slots.get(clip) : undefined;
-          if (slot === undefined) {
-            const key = String(device.id || device.binding?.nodeId || 'pixel');
-            const authored = window.ShowduinoPixelAuthoring?.authoredSegment?.(action.params || {}, null);
-            slot = Number.isFinite(authored) && authored !== null ? authored : (pixelSlots[key] || 0);
-            if (!(Number.isFinite(authored) && authored !== null)) pixelSlots[key] = slot + 1;
+          if (!pixelAllocation) errors.push('Pixel allocation helper is unavailable.');
+          else if (pixelAllocation.slots.has(clip)) {
+            compilePixel(clip, action, device, pixelAllocation.slots.get(clip), commands, errors, warnings,
+              pixelAllocation.resetDuration.has(clip));
           }
-          compilePixel(clip, action, device, slot, commands, errors, warnings);
         }
       } else if (type === 'mosfet') {
         const mosfet = window.ShowduinoMosfetAuthoring;
         if (!mosfet?.compileClip) {
           errors.push(`${clip.name}: MOSFET authoring helper is unavailable.`);
         } else {
-          const params = mosfet.migrateParams(action.params || clip.params || {});
+          const params = action.params;
           const compiledClip = Object.assign({}, clip, { params, startMs: clip.startMs, durationMs: clip.durationMs, routing: clip.routing });
           mosfet.compileClip(compiledClip, device, (timeMs, command) => {
             addCommand(commands, errors, timeMs, command, clip.name);

@@ -81,7 +81,7 @@ assert.strictEqual(restored.tracks.length, 2);
 assert.strictEqual(restored.clips.length, 2);
 assert.strictEqual(restored.clips.find((clip) => clip.type === 'audio').params.file, 'monster_roar.wav');
 assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').params.effect, 'LIGHTNING');
-assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').routing.nodeId, 'p4-local');
+assert.strictEqual(restored.clips.find((clip) => clip.type === 'pixel').routing.nodeId, 'p4');
 
 const plan = ShowduinoDeploy.compileShdoForStage(shdo);
 assert.strictEqual(plan.ok, true, plan.errors.join('\n'));

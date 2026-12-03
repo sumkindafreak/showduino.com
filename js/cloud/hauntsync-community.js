@@ -369,14 +369,7 @@
     removeImage: async (path, reason) => {
       if (!IMAGE_PATH.test(String(path || ''))) throw new Error('Not a community image.');
       check(await db().storage.from(IMAGE_BUCKET).remove([path]));
-      // W71 (adapted — live anchor is here in hauntsync-community.js, not
-      // supabase-service.js as the patch assumed; table is community_posts,
-      // bucket is IMAGE_BUCKET): the post row must stop pointing at the
-      // deleted file in the same admin action, or the feed renders a broken
-      // image URL. NOTE: this direct update relies on RLS allowing the admin
-      // to update community_posts.image_path — verify live; if it is blocked,
-      // move the clear into an admin RPC like admin_record_file_removal.
-      check(await db().from('community_posts').update({ image_path: null, updated_at: new Date().toISOString() }).eq('image_path', path));
+      // The owner-only RPC clears post references and records the removal.
       check(await db().rpc('admin_record_file_removal', { p_bucket: IMAGE_BUCKET, p_path: path, p_reason: String(reason || '').slice(0, 500) }));
       return true;
     },

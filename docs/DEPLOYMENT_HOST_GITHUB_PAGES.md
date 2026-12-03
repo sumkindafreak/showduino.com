@@ -9,13 +9,11 @@ not Firebase Hosting.**
 - `CNAME` (`show-duino.com`) is the live mechanism. `firebase.json` does
   not apply. `DEPLOY.md` / `START_HERE.md` / `GITHUB_UPDATE_INSTRUCTIONS.md`
   describe GitHub Pages and are the deploy docs to follow.
-- `_headers` and `_redirects` are **Cloudflare Pages format and are inert on
-  GitHub Pages**. They are kept in the repo as the record of the intended
-  header/redirect set. Do not assume any line in them is live.
-- GitHub Pages serves every file on the published branch. There is no
-  server-side redirect and no custom response header available from the repo.
-  "Unpublishing" a route means deleting it from the published branch (W07,
-  W19), not redirecting it.
+- `_headers` records intended edge headers. GitHub Pages does not serve those
+  headers. The obsolete Cloudflare Pages `_redirects` file was removed.
+- The Jekyll build uses `_config.yml` to exclude source-only directories and
+  retired paths. The retired preview and forum are also removed from the
+  source tree.
 
 ## What replaces the Cloudflare Pages protections
 

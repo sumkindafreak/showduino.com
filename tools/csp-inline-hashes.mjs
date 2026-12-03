@@ -25,7 +25,7 @@ for (const page of pages) {
 }
 
 if (process.argv.includes('--check')) {
-  const policies = readFileSync('_headers', 'utf8').split('\n')
+  const policies = readFileSync('_headers', 'utf8').split(/\r?\n/)
     .map((line) => line.match(/^\s+(Content-Security-Policy(?:-Report-Only)?):\s*(.+)$/))
     .filter(Boolean)
     .map(([, name, value]) => ({ name, value, scriptSrc: (value.split(';').find((d) => d.trim().startsWith('script-src ')) || '') }));

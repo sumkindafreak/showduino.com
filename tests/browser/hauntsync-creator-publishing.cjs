@@ -47,6 +47,9 @@ const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 
       if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') writes.push({ m, path: url.pathname, search: url.search, body: req.postData() });
       if (url.pathname === '/auth/v1/user') return json(200, USER);
       if (url.pathname === '/auth/v1/token') return json(200, SESSION);
+      if (url.pathname === '/rest/v1/rpc/can_participate') {
+        return json(200, Boolean(PROFILE.age_confirmed_at));
+      }
       if (url.pathname === '/rest/v1/profiles') return json(200, one ? PROFILE : [PROFILE]);
       if (url.pathname === '/rest/v1/creator_publications') {
         if (m === 'POST') { published = { ...JSON.parse(req.postData()), published_at: '2026-10-17T00:00:00Z' }; return json(201, one ? published : [published]); }
@@ -75,7 +78,7 @@ const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 
     assert.strictEqual(dels.length, 1, 'one unpublish request');
     assert.ok(dels[0].search.includes('creator_id=eq.' + USER.id), 'unpublish targets only the own row');
     pass('unpublish deletes only the signed-in user\'s publication');
-    const other = writes.filter((w) => !['/rest/v1/creator_publications', '/rest/v1/profiles', '/auth/v1/token'].includes(w.path));
+    const other = writes.filter((w) => !['/rest/v1/creator_publications', '/rest/v1/profiles', '/rest/v1/rpc/can_participate', '/auth/v1/token'].includes(w.path));
     assert.deepStrictEqual(other, [], 'no other writes');
     assert.deepStrictEqual(errors, []);
     await context.close();

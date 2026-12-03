@@ -240,6 +240,9 @@ const pass = (msg) => { results.push(msg); console.log('PASS  ' + msg); };
   await rejects(mallory.createPost({ title: 't', content: 'c', category: 'effects' }), /cannot do that|Restricted and suspended/, 'suspended post');
   await owner.admin.removeImage(uploads[0].path, 'Spam image');
   assert.deepStrictEqual(removed, [uploads[0].path]);
+  const afterRemoval = await visitor.getPost(postId);
+  assert.strictEqual(afterRemoval.image_path, null, 'owner removal clears the public post reference');
+  assert.ok(!afterRemoval.image_url, 'removed image no longer has a public URL');
   // W005: Clear photo deletes the stored files and both steps are logged.
   avatarFiles.push(`${U.alice}/avatar-${crypto.randomUUID()}.png`);
   assert.strictEqual(await owner.admin.clearAvatar(U.alice, 'Inappropriate photo'), 1, 'one stored avatar removed');

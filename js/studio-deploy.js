@@ -279,6 +279,18 @@
       const action = { ...(clip.action || {}), params: clip.params || clip.action?.params || {} };
       const type = String(clip.type || action.type || '').toLowerCase();
       const targetDeviceId = clip.targetDeviceId || action.targetDeviceId || '';
+      if (type === 'audio') {
+        const p = action.params;
+        if (['fadeIn','fadeOut','pan'].some(key => Number(p[key] ?? 0) !== 0) || Number(p.rate ?? 1) !== 1) {
+          errors.push(`${clip.name}: unsupported legacy fade/pan/rate; clear those settings.`); return;
+        }
+        if (p.volume !== undefined && (!Number.isInteger(p.volume) || p.volume < 0 || p.volume > 100)) {
+          errors.push(`${clip.name}: volume must be an integer from 0 to 100.`); return;
+        }
+      }
+      if (type === 'pixel' && Number(action.params.line ?? 1) !== 1)
+        warnings.push(`${clip.name}: legacy pixel line ${action.params.line} is not a separate output; routing uses the selected device and pixel range.`);
+
       const device = targetDeviceId ? devices.get(String(targetDeviceId)) : null;
 
       if (type === 'audio') {

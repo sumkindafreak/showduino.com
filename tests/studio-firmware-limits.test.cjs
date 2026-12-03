@@ -29,7 +29,15 @@ function show(spec) {
     const c = SHDOModel.createClip(au.id, 'audio', i * 1000 + 500, 900, spec.label || `Sting ${i}`); c.routing.nodeId = 'audio-node';
     Object.assign(c.params, { file: spec.file || `sting${i % 9}.wav`, volume: 80 }); p.clips.push(c);
   }
-  return ShowduinoPackage.toShdo(p);
+  const doc = ShowduinoPackage.toShdo(p);
+  // Exercise raw compiler boundaries rather than the editor's value clamping.
+  for (const clip of doc.clips.filter(c => c.type === 'pixel')) {
+    delete clip.action.params.segment;
+    if (spec.pixelParams && clip.targetDeviceId === doc.devices.find(d => d.binding?.route === 'p4-show-pixels')?.id) {
+      Object.assign(clip.action.params, spec.pixelParams);
+    }
+  }
+  return doc;
 }
 
 // [spec, firmware status, fits 48 KB as exported]

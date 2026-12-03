@@ -150,3 +150,15 @@ const tooMany = {...pixelDoc,clips:Array.from({length:60},(_,i)=>({...handPixel,
 const oversizePlan = ShowduinoDeploy.compileShdoForStage(tooMany);
 assert.ok(oversizePlan.commands.length > 512);
 assert.ok(!oversizePlan.ok && oversizePlan.errors.some(e=>e.includes('512')));
+
+function checkMosfet(params,durationMs,expected) {
+  const commands=[],errors=[];
+  ShowduinoMosfetAuthoring.compileClip({name:'MOSFET',startMs:0,durationMs,params},
+    {binding:{nodeId:'MOSFET-01'}},(time,command)=>commands.push([time,command.split(':OUT:')[1]]),errors);
+  assert.deepStrictEqual(errors,[]);
+  assert.deepStrictEqual(commands,expected);
+}
+checkMosfet({state:false,duty:100,mode:'pulse'},1000,[[0,'1:OFF']]);
+checkMosfet({duty:40,mode:'hold'},0,[[0,'1:LEVEL:40']]);
+checkMosfet({duty:100,mode:'pulse',pulseMs:600001},1000,[[0,'1:PULSE:100:500'],[1000,'1:OFF']]);
+checkMosfet({duty:40,mode:'fade',fadeInMs:600001,fadeOutMs:600001},1000,[[0,'1:LEVEL:40'],[1000,'1:OFF']]);

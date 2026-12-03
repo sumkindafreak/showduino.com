@@ -160,7 +160,7 @@
       const skipped = [];
       for (const file of Array.from(fileList || [])) {
         const name = String(file.name || 'sound');
-        if (!(String(file.type || '').startsWith('audio/') || AUDIO_EXT.test(name))) { skipped.push(`${name}: not an audio file`); continue; }
+        if (!AUDIO_EXT.test(name)) { skipped.push(`${name}: Studio production audio requires a .wav file`); continue; }
         if (file.size > MAX_FILE_BYTES) { skipped.push(`${name}: larger than ${formatSize(MAX_FILE_BYTES)}`); continue; }
         if (this.items.length >= MAX_FILES) { skipped.push(`${name}: library is full (${MAX_FILES} files)`); continue; }
         if (this.totalBytes() + file.size > MAX_TOTAL_BYTES) { skipped.push(`${name}: library storage limit reached`); continue; }

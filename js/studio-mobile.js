@@ -385,7 +385,7 @@
     if (draft.type === 'pixel') {
       const mode = p.segmentMode || 'range';
       return `<section class="sm-form-section"><h3>Pixels</h3>
-        <div class="sm-grid"><div class="sm-field"><label>LINE</label><input class="sm-input" id="sm-pixel-line" type="number" min="1" max="32" value="${clamp(p.line,1,32,1)}"></div><div class="sm-field"><label>SEGMENT NAME</label><input class="sm-input" id="sm-pixel-name" value="${esc(p.segmentName || 'Segment A')}"></div></div>
+        <div class="sm-grid"><p>One physical line per selected output.</p><div class="sm-field"><label>SEGMENT NAME</label><input class="sm-input" id="sm-pixel-name" value="${esc(p.segmentName || 'Segment A')}"></div></div>
         <div class="sm-grid"><div class="sm-field"><label>START PIXEL</label><input class="sm-input" id="sm-pixel-start" type="number" min="0" value="${clamp(p.startPixel,0,100000,0)}"></div><div class="sm-field"><label>LENGTH</label><input class="sm-input" id="sm-pixel-length" type="number" min="1" value="${clamp(p.length,1,100000,10)}"></div></div>
         <div class="sm-field"><label>EFFECT</label><select class="sm-select" id="sm-pixel-effect">${pixelEffectOptions(p.effect || 'solid')}</select></div>
         <div class="sm-grid"><div class="sm-field"><label>COLOUR</label><input class="sm-input" id="sm-pixel-colour" type="color" value="${rgbHex(p.r,p.g,p.b)}"></div><div class="sm-field"><label>BRIGHTNESS · <span id="sm-pixel-brightness-value">${clamp(p.brightness,0,255,255)}</span></label><input class="sm-input" id="sm-pixel-brightness" type="range" min="0" max="255" value="${clamp(p.brightness,0,255,255)}"></div></div>
@@ -394,7 +394,7 @@
         <details class="sm-advanced"><summary>Segment options</summary><div class="sm-advanced-body">
           <div class="sm-field"><label>SEGMENT MODE</label><select class="sm-select" id="sm-pixel-mode"><option value="range" ${mode === 'range' ? 'selected' : ''}>Normal range</option><option value="repeat-marker" ${mode === 'repeat-marker' ? 'selected' : ''}>Repeating marker groups</option></select></div>
           <div class="sm-grid" id="sm-pixel-group-fields" ${mode === 'repeat-marker' ? '' : 'hidden'}><div class="sm-field"><label>GROUP SIZE</label><input class="sm-input" id="sm-pixel-group" type="number" min="1" value="${clamp(p.groupSize,1,1000,10)}"></div><div class="sm-field"><label>ACTIVE PIXEL</label><input class="sm-input" id="sm-pixel-marker" type="number" min="0" value="${clamp(p.markerOffset,0,999,0)}"></div></div>
-          <div class="sm-field"><label>SPEED</label><input class="sm-input" id="sm-pixel-speed" type="number" min="1" max="1000" value="${clamp(p.speed,1,1000,120)}"></div>
+          <div class="sm-field"><label>SPEED</label><input class="sm-input" id="sm-pixel-speed" type="number" min="1" max="100" value="${clamp(p.speed,1,100,50)}"></div>
           <label class="sm-checkline"><input id="sm-pixel-blackout" type="checkbox" ${p.blackoutAtEnd ? 'checked' : ''}> Blackout this segment when cue ends</label>
         </div></details>
       </section>`;
@@ -556,7 +556,7 @@
       const out = document.getElementById('sm-pixel-brightness-value'); if (out) out.textContent = event.target.value;
     });
 
-    ['sm-pixel-line','sm-pixel-start','sm-pixel-length','sm-pixel-group','sm-pixel-marker','sm-pixel-colour','sm-pixel-mode','sm-pixel-effect','sm-pixel-brightness'].forEach((id) => {
+    ['sm-pixel-start','sm-pixel-length','sm-pixel-group','sm-pixel-marker','sm-pixel-colour','sm-pixel-mode','sm-pixel-effect','sm-pixel-brightness'].forEach((id) => {
       document.getElementById(id)?.addEventListener('input',() => {
         if (id === 'sm-pixel-mode') {
           const fields = document.getElementById('sm-pixel-group-fields');
@@ -630,7 +630,6 @@
 
     if (draft.type === 'pixel') {
       const [r,g,b] = hexRgb(document.getElementById('sm-pixel-colour')?.value);
-      params.line = clamp(document.getElementById('sm-pixel-line')?.value,1,32,1);
       params.segmentName = document.getElementById('sm-pixel-name')?.value.trim() || 'Segment A';
       params.segmentMode = document.getElementById('sm-pixel-mode')?.value || 'range';
       params.startPixel = clamp(document.getElementById('sm-pixel-start')?.value,0,100000,0);
@@ -640,7 +639,7 @@
       params.r = r; params.g = g; params.b = b;
       params.brightness = clamp(document.getElementById('sm-pixel-brightness')?.value,0,255,255);
       params.effect = document.getElementById('sm-pixel-effect')?.value || 'solid';
-      params.speed = clamp(document.getElementById('sm-pixel-speed')?.value,1,1000,120);
+      params.speed = clamp(document.getElementById('sm-pixel-speed')?.value,1,100,50);
       params.blackoutAtEnd = Boolean(document.getElementById('sm-pixel-blackout')?.checked);
     }
 

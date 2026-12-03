@@ -393,7 +393,7 @@
     };
   }
 
-  function validateShdo(document) {
+  function validateShdo(document, { forRuntime = true } = {}) {
     const errors = [];
     if (!document || typeof document !== 'object') errors.push('Document is not an object.');
     if (document?.schema !== SCHEMA_NAME) errors.push(`Unsupported SHDO schema ${document?.schema || '(missing)'}.`);
@@ -411,7 +411,7 @@
     });
     const devices = new Map((Array.isArray(document?.devices) ? document.devices : []).map(d => [String(d?.id), d]));
     const supported = new Set(['audio', 'pixel', 'mosfet', 'lamp', 'lighting', 'fx', 'test', 'log']);
-    for (const clip of Array.isArray(document?.clips) ? document.clips : []) {
+    for (const clip of forRuntime && Array.isArray(document?.clips) ? document.clips : []) {
       if (!clip || clip.enabled === false) continue;
       const type = String(clip.type || clip.action?.type || '').toLowerCase();
       const name = clip.name || clip.id || 'Unnamed clip';
@@ -429,7 +429,7 @@
     if (!document || typeof document !== 'object') throw new Error('This is not a valid Showduino project file.');
     if (document.schema !== SCHEMA_NAME) return ensurePackageMetadata(clone(document));
 
-    const validation = validateShdo(document);
+    const validation = validateShdo(document, { forRuntime: false });
     if (!validation.valid) throw new Error(validation.errors[0]);
     const devices = Array.isArray(document.devices) ? clone(document.devices) : [];
     const deviceById = new Map(devices.map((device) => [String(device.id), device]));

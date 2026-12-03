@@ -138,3 +138,15 @@ assert.equal(allocated.slots.get(held),0);
 assert.equal(allocated.resetDuration.has(held),true);
 assert.equal(allocated.slots.get(overlap),1);
 assert.equal(allocated.errors.length,0);
+
+const handPixel = {type:'pixel',name:'Hand authored',targetDeviceId:'local',startMs:0,durationMs:100,
+  params:{segment:0,startPixel:2,length:7,effect:'FIRE',r:255,g:1,b:2}};
+const pixelDoc = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'local',binding:{route:'p4-show-pixels',nodeId:'p4',pixelCount:100}}],clips:[handPixel]};
+const handPlan = ShowduinoDeploy.compileShdoForStage(pixelDoc);
+assert.ok(handPlan.ok, handPlan.errors.join('; '));
+assert.ok(handPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:RANGE:2:7'));
+assert.ok(handPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:FX:FIRE'));
+const tooMany = {...pixelDoc,clips:Array.from({length:60},(_,i)=>({...handPixel,startMs:i*200}))};
+const oversizePlan = ShowduinoDeploy.compileShdoForStage(tooMany);
+assert.ok(oversizePlan.commands.length > 512);
+assert.ok(!oversizePlan.ok && oversizePlan.errors.some(e=>e.includes('512')));

@@ -24,7 +24,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const SESSION = { access_token: 'header.' + Buffer.from(JSON.stringify({ sub: USER.id, exp: now() + 3600, role: 'authenticated' })).toString('base64url') + '.sig',
   token_type: 'bearer', expires_in: 3600, expires_at: now() + 3600, refresh_token: 'w002-refresh', user: USER };
 const PROFILE = { id: USER.id, display_name: 'W002 Publisher', username: 'w002_publisher', bio: 'Builds scary corridors.', creator_focus: 'Haunted attractions',
-  website_url: 'https://example.test/', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at, haunt_name: null };
+  website_url: 'https://example.test/', avatar_url: null, created_at: USER.created_at, updated_at: USER.created_at, age_confirmed_at: USER.created_at, haunt_name: null };
 const P = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=(window.__xss||0)+1</script>';
 const HOSTILE = { creator_id: '00000000-0000-4000-8000-0000000000d1', username: 'hostile_creator', display_name: 'Evil' + P, bio: 'Bio' + P,
   creator_focus: 'Focus' + P, website_url: 'javascript:window.__xss=1', avatar_url: 'http://tracker.example.test/pixel.png',

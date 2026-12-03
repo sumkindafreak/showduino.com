@@ -26,6 +26,10 @@
     try {
       const url = new URL(withScheme);
       if (!url.hostname) return '';
+      // Keep the stricter embedded Studio host check in the shared implementation.
+      const plainHost = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(url.hostname);
+      const ipv6 = /^\[[0-9a-f:.]+\]$/i.test(url.hostname);
+      if (!plainHost && !ipv6) return '';
       url.pathname = '';
       url.search = '';
       url.hash = '';

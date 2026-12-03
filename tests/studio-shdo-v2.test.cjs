@@ -162,3 +162,11 @@ checkMosfet({state:false,duty:100,mode:'pulse'},1000,[[0,'1:OFF']]);
 checkMosfet({duty:40,mode:'hold'},0,[[0,'1:LEVEL:40']]);
 checkMosfet({duty:100,mode:'pulse',pulseMs:600001},1000,[[0,'1:PULSE:100:500'],[1000,'1:OFF']]);
 checkMosfet({duty:40,mode:'fade',fadeInMs:600001,fadeOutMs:600001},1000,[[0,'1:LEVEL:40'],[1000,'1:OFF']]);
+
+const overlapAudio = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'First',targetDeviceId:'audio',startMs:0,durationMs:1000,params:{file:'same.wav',volume:60}},
+  {type:'audio',name:'Second',targetDeviceId:'audio',startMs:500,durationMs:1500,params:{file:'same.wav',volume:60}}
+]};
+const overlapPlan = ShowduinoDeploy.compileShdoForStage(overlapAudio);
+assert.ok(overlapPlan.ok,overlapPlan.errors.join('; '));
+assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP').map(c=>c.timeMs),[2000]);

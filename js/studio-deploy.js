@@ -150,7 +150,7 @@
     });
   }
 
-  function compileAudio(clip, action, device, commands, errors, warnings) {
+  function compileAudio(clip, action, device, commands, errors, warnings, emitEndStop) {
     if (device?.binding?.route !== 'audio-node') {
       errors.push(`${clip.name}: target is not bound to the Specialist Audio Node.`);
       return;
@@ -183,7 +183,7 @@
     const volume = Math.round(clamp(action.params?.volume, 0, 100, 100));
     addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
     addCommand(commands, errors, start, `AUDIO:NODE:${action.params?.loop ? 'LOOP' : 'PLAY'}:${file}`, clip.name);
-    if (clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
+    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
   }
 
   function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings, resetDuration) {
@@ -274,7 +274,7 @@
       warnings.push(...pixelAllocation.warnings);
     }
 
-    clips.forEach((clip) => {
+    clips.forEach((clip, index) => {
       // Use clip fields for hand-authored SHDO and action fields for Studio exports.
       const action = { ...(clip.action || {}), params: clip.params || clip.action?.params || {} };
       const type = String(clip.type || action.type || '').toLowerCase();
@@ -283,7 +283,17 @@
 
       if (type === 'audio') {
         if (!device) errors.push(`${clip.name}: no logical Audio Node target.`);
-        else compileAudio(clip, action, device, commands, errors, warnings);
+        else {
+          const end = Number(clip.startMs) + Number(clip.durationMs);
+          const superseded = Number(clip.durationMs) > 0 && clips.slice(index + 1).some(later => {
+            if (Number(later.startMs) >= end || later.command ||
+                String(later.type || later.action?.type || '').toLowerCase() !== 'audio') return false;
+            const next = devices.get(String(later.targetDeviceId || later.action?.targetDeviceId || ''));
+            return next?.binding?.route === device.binding?.route;
+          });
+          if (superseded) warnings.push(`${clip.name}: a later clip takes ownership of the same audio output; obsolete end STOP omitted.`);
+          compileAudio(clip, action, device, commands, errors, warnings, !superseded);
+        }
       } else if (type === 'pixel') {
         if (!device) errors.push(`${clip.name}: no logical pixel target.`);
         else {

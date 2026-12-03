@@ -71,7 +71,7 @@ function makeFixture() {
 
 (async()=>{
   const f=makeFixture();
-  const valid={type:'image/webp',size:118000};
+  const valid=new Blob([Buffer.from('RIFF0000WEBP'),new Uint8Array(117988)],{type:'image/webp'});
   await assert.rejects(f.api.uploadCreatorAvatar({type:'image/svg+xml',size:900}),/JPG|PNG|WebP/i);
   await assert.rejects(f.api.uploadCreatorAvatar({type:'image/png',size:3*1024*1024}),/2 MB/i);
   assert.equal(f.uploads.length,0);
@@ -84,7 +84,8 @@ function makeFixture() {
   assert.equal(f.removes.length,0);
 
   // An old owned photo is removed after the new URL is saved.
-  const second=await f.api.uploadCreatorAvatar({type:'image/jpeg',size:400});
+  await assert.rejects(f.api.uploadCreatorAvatar(new Blob(['not an image'],{type:'image/png'})),/not a JPG/i);
+  const second=await f.api.uploadCreatorAvatar(new Blob([Uint8Array.from([0xff,0xd8,0xff]),new Uint8Array(397)],{type:'image/jpeg'}));
   assert.equal(second.avatar_url,bucketUrl+userId+'/avatar-'+newUuid+'.jpg');
   assert.ok(f.removes.includes(ownPath));
 

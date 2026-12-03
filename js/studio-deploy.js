@@ -15,7 +15,7 @@
   const STAGE_CAPABILITY = 'studio-ram-timeline-upload';
   const REQUEST_TIMEOUT_MS = 7000;
   const TIMELINE_COMMAND_MAX = 63;
-  const TIMELINE_MAX_CUES = 2048;
+  const TIMELINE_MAX_CUES = 512;
   const PIXEL_SEGMENT_SLOTS = 16;
   const TARGET_STORAGE_KEY = 'showduino_target_url';
 
@@ -275,9 +275,10 @@
     }
 
     clips.forEach((clip) => {
-      const action = clip.action || {};
-      const type = String(action.type || clip.type || '').toLowerCase();
-      const targetDeviceId = action.targetDeviceId || clip.targetDeviceId || '';
+      // Use clip fields for hand-authored SHDO and action fields for Studio exports.
+      const action = { ...(clip.action || {}), params: clip.params || clip.action?.params || {} };
+      const type = String(clip.type || action.type || '').toLowerCase();
+      const targetDeviceId = clip.targetDeviceId || action.targetDeviceId || '';
       const device = targetDeviceId ? devices.get(String(targetDeviceId)) : null;
 
       if (type === 'audio') {
@@ -297,7 +298,7 @@
         if (!mosfet?.compileClip) {
           errors.push(`${clip.name}: MOSFET authoring helper is unavailable.`);
         } else {
-          const params = mosfet.migrateParams(action.params || clip.params || {});
+          const params = action.params;
           const compiledClip = Object.assign({}, clip, { params, startMs: clip.startMs, durationMs: clip.durationMs, routing: clip.routing });
           mosfet.compileClip(compiledClip, device, (timeMs, command) => {
             addCommand(commands, errors, timeMs, command, clip.name);

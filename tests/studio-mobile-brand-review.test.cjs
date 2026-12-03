@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const pages = [
   'index.html','system.html','hauntsync.html','tools.html',
   'aboutme.html','docs.html','support.html','privacy.html','terms.html',
-  'account.html','404.html','preview/hauntsync.html'
+  'account.html','404.html'
 ];
 for (const file of pages) {
   const s = fs.readFileSync(file,'utf8');

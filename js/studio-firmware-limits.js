@@ -137,7 +137,12 @@
 
     const clips = Array.isArray(doc?.clips) ? doc.clips : [];
     if (clips.length > LIMITS.clips) add('clips', 'show', `${clips.length} cues; the P4 accepts up to ${LIMITS.clips}.`);
-    const pixelSlots = {};
+    const allocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments?.(clips);
+    const pixelSlots = allocation?.counts || {};
+    if (!allocation && clips.some((c) => c?.enabled !== false && !c?.command && String(c?.type || c?.action?.type || '').toLowerCase() === 'pixel')) {
+      add('pixelSlots', 'show', 'Pixel allocation helper is unavailable. Reload Studio.');
+    }
+    for (const error of allocation?.errors || []) add('pixelSlots', 'show', error);
     let estimatedCues = 0;
     clips.forEach((clip, i) => {
       const item = label(clip, i);
@@ -166,26 +171,6 @@
       if (clip?.enabled === false) return;
       const type = String(clip?.type || '').toLowerCase();
       estimatedCues += clip?.command ? 1 : (CUES_PER_CLIP[type] || 1);
-      if (type === 'pixel' && !clip?.command) {
-        const device = String(clip?.targetDeviceId || action?.targetDeviceId || '(unbound)');
-        // W11: count distinct segments, not clips. Authored segments count
-        // by value; unauthored clips share the auto-assigned pool and count
-        // once per device here (the allocator assigns real slots at deploy
-        // time). Time-overlap-aware counting is a future refinement, not
-        // part of this patch.
-        const authored = (typeof window !== 'undefined'
-          ? window.ShowduinoPixelAuthoring?.authoredSegment?.(action?.params || clip?.params || {}, null)
-          : null);
-        const key = device + ':' + (Number.isFinite(authored) && authored !== null ? `seg${authored}` : 'auto');
-        if (!pixelSlots[device]) pixelSlots[device] = new Set();
-        pixelSlots[device].add(key);
-      }
-    });
-    Object.entries(pixelSlots).forEach(([device, segments]) => {
-      const count = segments instanceof Set ? segments.size : segments;
-      if (count > LIMITS.pixelClipsPerDevice) {
-        add('pixelSlots', `pixel device "${device}"`, `${count} distinct pixel segments target "${device}"; the P4 has ${LIMITS.pixelClipsPerDevice} segment slots per pixel device. Move some cues to another pixel device or combine effects.`);
-      }
     });
     if (estimatedCues > LIMITS.cues) add('cues', 'show', `About ${estimatedCues} runtime cues; the P4 holds up to ${LIMITS.cues}.`);
     if (depth(doc, 0) > LIMITS.nesting + 1) add('nesting', 'show', `The file is nested more than ${LIMITS.nesting} levels deep.`);

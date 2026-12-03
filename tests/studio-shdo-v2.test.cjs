@@ -112,3 +112,34 @@ tampered.safety.emergency.autoResume = true;
 assert.strictEqual(ShowduinoPackage.validateShdo(tampered).valid, false);
 
 console.log(`SHDO v2 round trip passed: ${shdo.devices.length} devices, ${shdo.clips.length} clips, ${plan.commands.length} P4 commands.`);
+
+ // AUD-C04: unsupported active types must fail export validation, while disabled
+ // legacy clips remain editable and do not block an otherwise valid production.
+ for (const type of ['relay','trigger','dmx','video','prop','mixed']) {
+   const doc = JSON.parse(JSON.stringify(shdo));
+   doc.clips[0].type = doc.clips[0].action.type = type;
+   assert.strictEqual(ShowduinoPackage.validateShdo(doc).valid,false,type);
+   assert.strictEqual(ShowduinoPackage.validateShdo(doc,{importOnly:true}).valid,true,type);
+   doc.clips[0].enabled=false;
+   assert.strictEqual(ShowduinoPackage.validateShdo(doc).valid,true,type);
+ }
+ const ambienceProject = JSON.parse(JSON.stringify(project));
+ const ambienceClip = ambienceProject.clips.find(c=>c.type==='audio');
+ ambienceClip.routing = {nodeId:'p4-ambience',route:'p4-ambience',output:''};
+ const ambience = ShowduinoPackage.toShdo(ambienceProject);
+ assert.ok(ShowduinoPackage.validateShdo(ambience).valid);
+ const audio = ambience.clips.find(c=>c.type==='audio');
+ assert.strictEqual(ambience.devices.find(d=>d.id===audio.targetDeviceId).binding.route,'p4-ambience');
+ assert.strictEqual(ShowduinoDeploy.compileShdoForStage(ambience).ok,false,'RAM transport does not support ambience');
+ const timed = JSON.parse(JSON.stringify(shdo.clips.find(c=>c.type==='pixel')));
+ timed.action.params.segment=0; timed.startMs=0; timed.durationMs=1000;
+ const held = JSON.parse(JSON.stringify(timed)); held.startMs=1000; held.durationMs=0; held.id='held';
+ const reusedDoc={...shdo,clips:[timed,held]};
+ const allocation = ShowduinoPackage.allocatePixelSegments(reusedDoc.clips);
+ assert.strictEqual(allocation.slots.get(held),0);
+ assert.ok(allocation.resetDuration.has(held));
+ const reusedPlan=ShowduinoDeploy.compileShdoForStage(reusedDoc);
+ assert.ok(reusedPlan.ok,reusedPlan.errors.join('\n'));
+ assert.ok(reusedPlan.commands.some(c=>c.timeMs===1000&&c.command==='PIXEL:SEGMENT:0:DURATION:0'));
+ const overlapping={...held,startMs:999};
+ assert.strictEqual(ShowduinoPackage.allocatePixelSegments([timed,overlapping]).slots.get(overlapping),1);

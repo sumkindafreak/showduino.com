@@ -84,7 +84,7 @@
     p.b = clamp(p.b ?? 200, 0, 255, 200);
     p.secondary = p.secondary || '#101820';
     p.brightness = clamp(p.brightness ?? 255, 0, 255, 255);
-    p.speed = clamp(p.speed ?? 50, 1, 1000, 50); // W38: one speed default (deploy value, 50)
+    p.speed = clamp(p.speed ?? 50, 1, 100, 50); // W38: one speed default (deploy value, 50)
     p.fadeMs = clamp(p.fadeMs ?? 0, 0, 600000, 0);
     p.blackoutAtEnd = Boolean(p.blackoutAtEnd);
     return p;
@@ -198,7 +198,7 @@
             </div>
             <div class="v4-inspector-grid">
               ${fieldHtml('pixel-lab-brightness','Brightness',255,'number','min="0" max="255"')}
-              ${fieldHtml('pixel-lab-speed','Speed',120,'number','min="1" max="1000"')}
+              ${fieldHtml('pixel-lab-speed','Speed',50,'number','min="1" max="100"')}
             </div>
             <label class="v4-check"><input id="pixel-lab-blackout" type="checkbox"> Blackout segment when clip ends</label>
             <input id="pixel-lab-effect" type="hidden" value="lightning">
@@ -317,7 +317,7 @@
     const primary = hexFromRgb(p.r, p.g, p.b);
     return `
       <section class="v4-inspector-section"><h4>Pixel segment</h4>
-        <div class="v4-inspector-grid">${inspectorField('v4-pixel-line','Pixel line',p.line,'number','min="1" max="32"')}${inspectorField('v4-pixel-segment-name','Segment name',p.segmentName,'text')}</div>
+        <div class="v4-inspector-grid"><p class="inspector-note">One physical line per selected output.</p>${inspectorField('v4-pixel-segment-name','Segment name',p.segmentName,'text')}</div>
         ${inspectorSelect('v4-pixel-mode','Segment mode',p.segmentMode,[{value:'range',label:'Range: start + length'},{value:'repeat-marker',label:'Repeat marker groups'}])}
         <div class="v4-inspector-grid" id="v4-pixel-range-fields">${inspectorField('v4-pixel-start','Start pixel',p.startPixel,'number','min="0"')}${inspectorField('v4-pixel-length','Length',p.length,'number','min="1"')}</div>
         <div class="v4-inspector-grid" id="v4-pixel-marker-fields" ${p.segmentMode === 'repeat-marker' ? '' : 'style="display:none;"'}>${inspectorField('v4-pixel-group','Group size',p.groupSize,'number','min="1"')}${inspectorField('v4-pixel-marker','Active offset',p.markerOffset,'number','min="0"')}</div>
@@ -325,7 +325,7 @@
       <section class="v4-inspector-section"><h4>Pixel effect</h4>
         ${inspectorSelect('v4-pixel-effect','Effect',p.effect,PIXEL_EFFECTS.map((effect) => ({ value: effect.id, label: `${effect.name} · ${effect.family}` })))}
         <div class="v4-inspector-grid">${inspectorField('v4-pixel-colour','Primary',primary,'color')}${inspectorField('v4-pixel-secondary','Secondary',p.secondary,'color')}</div>
-        <div class="v4-inspector-grid">${inspectorField('v4-pixel-brightness','Brightness',p.brightness,'number','min="0" max="255"')}${inspectorField('v4-pixel-speed','Speed',p.speed,'number','min="1" max="1000"')}</div>
+        <div class="v4-inspector-grid">${inspectorField('v4-pixel-brightness','Brightness',p.brightness,'number','min="0" max="255"')}${inspectorField('v4-pixel-speed','Speed',p.speed,'number','min="1" max="100"')}</div>
         ${inspectorField('v4-pixel-fade','Fade (ms)',p.fadeMs,'number','min="0" step="10"')}
         <label class="v4-check"><input id="v4-pixel-blackout" type="checkbox" ${p.blackoutAtEnd ? 'checked' : ''}> Blackout segment at clip end</label>
         <div class="pixel-preview-shell"><div class="pixel-preview-label"><span>AUTHORING PREVIEW</span><span>${esc(p.segmentName)}</span></div><div id="v4-inspector-pixel-preview" class="v4-pixel-strip"></div></div>
@@ -698,7 +698,6 @@
           const p = ensurePixelParams(clip.params || (clip.params = {}));
           const save = () => { this._refreshClipEl?.(clip.id); this._autosave?.(); renderPixelStrip(document.getElementById('v4-inspector-pixel-preview'), p, false); };
           const bind = (id, fn, eventName = 'change') => { const element = document.getElementById(id); element?.addEventListener(eventName, () => { fn(element); save(); }); };
-          bind('v4-pixel-line', (el) => { p.line = clamp(el.value,1,32,1); });
           bind('v4-pixel-segment-name', (el) => { p.segmentName = el.value.trim() || 'Segment'; clip.label = `${p.segmentName} · ${effectById(p.effect).name}`; });
           bind('v4-pixel-mode', (el) => { p.segmentMode = el.value; const a=document.getElementById('v4-pixel-range-fields'); const b=document.getElementById('v4-pixel-marker-fields'); if(a)a.style.display=p.segmentMode==='repeat-marker'?'none':'grid'; if(b)b.style.display=p.segmentMode==='repeat-marker'?'grid':'none'; });
           bind('v4-pixel-start', (el) => { p.startPixel = clamp(el.value,0,100000,0); });
@@ -709,7 +708,7 @@
           bind('v4-pixel-colour', (el) => { const [r,g,b]=rgbFromHex(el.value); p.r=r;p.g=g;p.b=b; clip.color=el.value; });
           bind('v4-pixel-secondary', (el) => { p.secondary = el.value; });
           bind('v4-pixel-brightness', (el) => { p.brightness = clamp(el.value,0,255,255); });
-          bind('v4-pixel-speed', (el) => { p.speed = clamp(el.value,1,1000,50); }); // W38: default 50
+          bind('v4-pixel-speed', (el) => { p.speed = clamp(el.value,1,100,50); }); // W38: default 50
           bind('v4-pixel-fade', (el) => { p.fadeMs = clamp(el.value,0,600000,0); });
           bind('v4-pixel-blackout', (el) => { p.blackoutAtEnd = el.checked; });
           document.getElementById('v4-open-pixel-lab')?.addEventListener('click', () => openPanel('playback'));

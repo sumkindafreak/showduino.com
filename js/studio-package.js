@@ -417,6 +417,14 @@
       const name = clip.name || clip.id || 'Unnamed clip';
       if (clip.command) continue; // Explicit runtime commands are validated by firmware.
       if (!supported.has(type)) errors.push(`${name}: ${type || 'unknown'} has no P4 compiler.`);
+      const params = clip.params || clip.action?.params || {};
+      if (type === 'audio') {
+        if (['fadeIn','fadeOut','pan'].some(k => Number(params[k] ?? 0) !== 0) ||
+            Number(params.rate ?? 1) !== 1) errors.push(`${name}: fade/pan/rate are not supported by production playback. Clear legacy audio settings.`);
+        if (params.volume !== undefined && (!Number.isInteger(params.volume) || params.volume < 0 || params.volume > 100))
+          errors.push(`${name}: audio volume must be an integer from 0 to 100.`);
+      }
+
       if (['lamp', 'lighting', 'fx'].includes(type)) {
         const device = devices.get(String(clip.targetDeviceId || clip.action?.targetDeviceId || ''));
         if (device?.binding?.route !== 'lamp-node') errors.push(`${name}: requires a lamp-node binding.`);

@@ -28,6 +28,7 @@ function load(path) {
 }
 
 load('js/shdo_model.js');
+load('js/showduino-pixel-authoring.js');
 load('js/studio-package.js');
 // Match the production script order: deploy uses the MOSFET authoring compiler.
 load('js/showduino-mosfet-authoring.js');
@@ -112,3 +113,28 @@ tampered.safety.emergency.autoResume = true;
 assert.strictEqual(ShowduinoPackage.validateShdo(tampered).valid, false);
 
 console.log(`SHDO v2 round trip passed: ${shdo.devices.length} devices, ${shdo.clips.length} clips, ${plan.commands.length} P4 commands.`);
+
+for (const type of ['relay','trigger','dmx','video','prop','fx','lighting']) {
+  const bad = JSON.parse(JSON.stringify(shdo));
+  bad.clips.push({id:'unsupported',name:'Unsupported',type,enabled:true});
+  assert.equal(ShowduinoPackage.validateShdo(bad).valid,false,type);
+  bad.clips.at(-1).enabled=false;
+  assert.equal(ShowduinoPackage.validateShdo(bad).valid,true,type+' disabled');
+}
+const ambienceProject = SHDOModel.createProject('Ambience');
+const ambienceTrack = SHDOModel.createTrack('audio','Background',0);
+ambienceProject.tracks.push(ambienceTrack);
+const ambience = SHDOModel.createClip(ambienceTrack.id,'audio',0,1000,'Machine');
+ambience.routing.nodeId='p4'; ambience.routing.route='p4-ambience'; ambience.params.file='machine.wav';
+ambienceProject.clips.push(ambience);
+const ambienceDoc = ShowduinoPackage.toShdo(ambienceProject);
+assert.equal(ambienceDoc.devices.find(d=>d.id===ambienceDoc.clips[0].targetDeviceId).binding.route,'p4-ambience');
+const timed = {type:'pixel',targetDeviceId:'p4',startMs:0,durationMs:100,params:{segment:0}};
+const held = {type:'pixel',targetDeviceId:'p4',startMs:100,durationMs:0,params:{segment:0}};
+const overlap = {type:'pixel',targetDeviceId:'p4',startMs:101,durationMs:100,params:{segment:0}};
+const allocated = ShowduinoPixelAuthoring.allocatePixelSegments([overlap,held,timed]);
+assert.equal(allocated.slots.get(timed),0);
+assert.equal(allocated.slots.get(held),0);
+assert.equal(allocated.resetDuration.has(held),true);
+assert.equal(allocated.slots.get(overlap),1);
+assert.equal(allocated.errors.length,0);

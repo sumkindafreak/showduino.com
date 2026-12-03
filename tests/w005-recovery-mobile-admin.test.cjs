@@ -80,6 +80,7 @@ async function openAccount(search, hash, registerError, emailError, authEvents) 
     reg('register-email').value = 'someone@example.test';
     reg('register-password').value = 'a-long-test-passphrase';
     reg('register-name').value = 'Tester';
+    reg('register-age-confirm').checked = true;
     await reg('register-form').listeners.submit({ preventDefault() {} });
     assert.match(reg('account-status').textContent, /If you already have one/i, `neutral sign-up copy (${registerError || 'new address'})`);
     assert.doesNotMatch(reg('account-status').textContent, /already registered/i);
@@ -122,6 +123,7 @@ async function openAccount(search, hash, registerError, emailError, authEvents) 
     assert.match(page('account-status').className, /error/);
     const reg = await openAccount('', '', error);
     reg('register-email').value = 'someone@example.test'; reg('register-password').value = 'a-long-test-passphrase'; reg('register-name').value = 'Tester';
+    reg('register-age-confirm').checked = true;
     await reg('register-form').listeners.submit({ preventDefault() {} });
     assert.match(reg('account-status').textContent, pattern, `sign-up shows "${error.message}"`);
   }
@@ -134,6 +136,7 @@ async function openAccount(search, hash, registerError, emailError, authEvents) 
     reg('register-email').value = 'someone@example.test';
     reg('register-password').value = 'a-long-test-passphrase';
     reg('register-name').value = 'Tester';
+    reg('register-age-confirm').checked = true;
     await reg('register-form').listeners.submit({ preventDefault() {} });
     assert.match(reg('account-status').textContent, /If you already have one/i, `sign-up: "${error.message}" reads like success`);
   }
@@ -141,6 +144,7 @@ async function openAccount(search, hash, registerError, emailError, authEvents) 
   weak('register-email').value = 'someone@example.test';
   weak('register-password').value = 'a-long-test-passphrase';
   weak('register-name').value = 'Tester';
+  weak('register-age-confirm').checked = true;
   await weak('register-form').listeners.submit({ preventDefault() {} });
   assert.match(weak('account-status').textContent, /at least 12 characters/, 'password rules are still shown');
 

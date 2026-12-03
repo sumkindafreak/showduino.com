@@ -1384,10 +1384,22 @@ class TimelineEditor {
     this._redoStack = [];
   }
 
+  _restoreHistorySnapshot(snapshot) {
+    const current = this._project()?.project;
+    const restored = JSON.parse(snapshot);
+    // Storage revisions identify saves, not editor states. Undoing a saved edit
+    // must not put the same project behind its persisted storage revision.
+    if (current?.id && restored.project?.id === current.id) {
+      restored.project.revision = Math.max(Number(current.revision) || 0,
+        Number(restored.project.revision) || 0);
+    }
+    this._state.project = restored;
+  }
+
   _undo() {
     if (!this._undoStack.length) return;
     this._redoStack.push(JSON.stringify(this._project()));
-    this._state.project = JSON.parse(this._undoStack.pop());
+    this._restoreHistorySnapshot(this._undoStack.pop());
     // W62: the undo snapshot carries config.snapMs (whole-project JSON);
     // _snapMs is instance state, so restore it or undo would leave the
     // new snap applied to positions snapped under the old value.
@@ -1399,7 +1411,7 @@ class TimelineEditor {
   _redo() {
     if (!this._redoStack.length) return;
     this._undoStack.push(JSON.stringify(this._project()));
-    this._state.project = JSON.parse(this._redoStack.pop());
+    this._restoreHistorySnapshot(this._redoStack.pop());
     // W62: see _undo — restore the snap that belongs to this snapshot.
     if (this._state.project?.config?.snapMs) this._snapMs = this._state.project.config.snapMs;
     this._renderTracks();

@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function touchDrag(cdp, points, { holdMs = 0 } = {}) {
+async function touchDrag(cdp, points, { holdMs = 0, releaseDelayMs = 0 } = {}) {
   const [first, ...rest] = points;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: first.x, y: first.y, id: 1 }] });
   if (holdMs) await wait(holdMs);
@@ -20,6 +20,7 @@ async function touchDrag(cdp, points, { holdMs = 0 } = {}) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
     await wait(16);
   }
+  if (releaseDelayMs) await wait(releaseDelayMs);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await wait(120);
 }
@@ -70,7 +71,7 @@ const box = (page, id) => page.evaluate((cid) => {
   // 1. A finger on an unselected clip scrolls the timeline; the clip does not move.
   let s0 = await state(page);
   let b = await box(page, s0.id);
-  await touchDrag(cdp, line({ x: b.cx, y: b.cy }, { x: b.cx - 300, y: b.cy }));
+  await touchDrag(cdp, line({ x: b.cx, y: b.cy }, { x: b.cx - 300, y: b.cy }), { releaseDelayMs: 300 });
   let s1 = await state(page);
   assert.strictEqual(s1.startMs, s0.startMs, 'unselected clip not moved by a swipe');
   assert.ok(s1.scrollLeft > s0.scrollLeft + 100, `swipe scrolled the timeline (${s0.scrollLeft} → ${s1.scrollLeft})`);
@@ -226,9 +227,13 @@ const box = (page, id) => page.evaluate((cid) => {
   await dp.keyboard.press('Control+z'); await wait(150);
   const m2 = await state(dp);
   assert.strictEqual(m2.startMs, m0.startMs, `Ctrl+Z reverts a mouse drag (${m1.startMs} → ${m2.startMs})`);
-  const tb = await box(dp, m0.id);
-  await dp.mouse.move(tb.right - 3, tb.cy); await dp.mouse.down();
-  await dp.mouse.move(tb.right - 3 + 1000 * m0.px, tb.cy, { steps: 8 }); await dp.mouse.up(); await wait(150);
+  const resizeHandle = dp.locator('.timeline-editor .tl-clip-handle-right').first();
+  await resizeHandle.scrollIntoViewIfNeeded();
+  const handle = await resizeHandle.boundingBox();
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
+  await dp.mouse.move(x, y); await dp.mouse.down();
+  await dp.mouse.move(x + 1000 * m0.px, y, { steps: 8 }); await dp.mouse.up(); await wait(150);
   const m3 = await state(dp);
   assert.ok(m3.durationMs > m0.durationMs + 500, 'mouse trim lengthened the clip');
   await dp.keyboard.press('Control+z'); await wait(150);

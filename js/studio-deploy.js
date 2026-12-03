@@ -182,7 +182,7 @@
     if (clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
   }
 
-  function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings) {
+  function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings, resetDuration) {
     const pixels = window.ShowduinoPixelAuthoring;
     const route = device?.binding?.route || '';
     const prefixBase = pixels?.commandPrefix?.(device) ||
@@ -201,7 +201,7 @@
 
     const params = action.params || {};
     const localStart = Math.max(0, Math.round(Number(params.startPixel) || 0));
-    const count = Math.max(1, Math.round(Number(params.length ?? params.count) || 1));
+    const count = Math.max(1, Math.round(Number(params.count ?? params.length) || 1));
     const bindingStart = Math.max(0, Math.round(Number(device.binding?.pixelStart) || 0));
     const declaredCount = Math.max(0, Math.round(Number(device.binding?.pixelCount) || 0));
     if (declaredCount > 0 && localStart + count > declaredCount) {
@@ -236,7 +236,7 @@
     addCommand(commands, errors, clip.startMs, `${prefix}:INTENSITY:${intensity}`, clip.name);
     addCommand(commands, errors, clip.startMs, `${prefix}:RANDOMNESS:${randomness}`, clip.name);
     addCommand(commands, errors, clip.startMs, `${prefix}:REVERSE:${reverse}`, clip.name);
-    if (clip.durationMs > 0) addCommand(commands, errors, clip.startMs, `${prefix}:DURATION:${clip.durationMs}`, clip.name);
+    if (clip.durationMs > 0 || resetDuration) addCommand(commands, errors, clip.startMs, `${prefix}:DURATION:${clip.durationMs || 0}`, clip.name);
     addCommand(commands, errors, clip.startMs, `${prefix}:START`, clip.name);
     if (clip.durationMs > 0 && params.blackoutAtEnd === true) {
       addCommand(commands, errors, clip.startMs + clip.durationMs, `${prefix}:STOP`, `${clip.name} stop`);
@@ -255,7 +255,6 @@
     const warnings = [];
     const commands = [];
     const devices = new Map((shdo?.devices || []).map((device) => [String(device.id), device]));
-    const pixelSlots = Object.create(null);
 
     if (shdo?.schema !== window.ShowduinoPackage?.SCHEMA_NAME) {
       return { ok: false, errors: ['Deployment requires canonical SHDO v2.'], warnings, commands, uploadCommands: [] };
@@ -264,15 +263,11 @@
     const clips = (shdo.clips || []).filter((clip) => clip.enabled !== false)
       .slice().sort((a, b) => Number(a.startMs) - Number(b.startMs));
 
-    // W11: one allocation pass for the whole show (single source of truth in
-    // showduino-pixel-authoring.js). Duplicate authored segments are errors.
-    const pixelAllocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments
-      ? window.ShowduinoPixelAuthoring.allocatePixelSegments(clips)
-      : null;
-    if (pixelAllocation?.errors?.length) errors.push(...pixelAllocation.errors);
+    const pixelAllocation = window.ShowduinoPackage.allocatePixelSegments(clips);
+    errors.push(...pixelAllocation.errors.map(problem => problem.detail));
 
     clips.forEach((clip) => {
-      const action = clip.action || {};
+      const action = clip.action || { params: clip.params || {} };
       const type = String(action.type || clip.type || '').toLowerCase();
       const targetDeviceId = action.targetDeviceId || clip.targetDeviceId || '';
       const device = targetDeviceId ? devices.get(String(targetDeviceId)) : null;
@@ -283,17 +278,8 @@
       } else if (type === 'pixel') {
         if (!device) errors.push(`${clip.name}: no logical pixel target.`);
         else {
-          // W11: the allocator owns slot assignment. The old sequential
-          // counter (pixelSlots) is only a fallback when the allocator is
-          // unavailable, so authored clips can no longer collide with it.
-          let slot = pixelAllocation ? pixelAllocation.slots.get(clip) : undefined;
-          if (slot === undefined) {
-            const key = String(device.id || device.binding?.nodeId || 'pixel');
-            const authored = window.ShowduinoPixelAuthoring?.authoredSegment?.(action.params || {}, null);
-            slot = Number.isFinite(authored) && authored !== null ? authored : (pixelSlots[key] || 0);
-            if (!(Number.isFinite(authored) && authored !== null)) pixelSlots[key] = slot + 1;
-          }
-          compilePixel(clip, action, device, slot, commands, errors, warnings);
+          const slot = pixelAllocation.slots.get(clip);
+          if (slot !== undefined) compilePixel(clip, action, device, slot, commands, errors, warnings, pixelAllocation.resetDuration.has(clip));
         }
       } else if (type === 'mosfet') {
         const mosfet = window.ShowduinoMosfetAuthoring;

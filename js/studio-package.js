@@ -56,7 +56,7 @@
     const nodeLower = node.toLowerCase();
     const pixels = window.ShowduinoPixelAuthoring;
     switch (clip?.type) {
-      case 'audio': return 'audio-node';
+      case 'audio': return (clip?.routing?.route === 'p4-ambience' || nodeLower === 'p4' || nodeLower === 'p4-ambience') ? 'p4-ambience' : 'audio-node';
       case 'mosfet': return 'mosfet-node';
       case 'trigger': return 'input-node';
       case 'pixel':
@@ -80,7 +80,7 @@
     const nodeLower = node.toLowerCase();
     const pixels = window.ShowduinoPixelAuthoring;
     switch (clip?.type) {
-      case 'audio': return 'audio-node';
+      case 'audio': return (clip?.routing?.route === 'p4-ambience' || nodeLower === 'p4' || nodeLower === 'p4-ambience') ? 'p4-ambience' : 'audio-node';
       case 'mosfet': return 'mosfet-node';
       case 'trigger': return 'input-node';
       case 'pixel':
@@ -154,7 +154,7 @@
         return;
       }
 
-      const nodeId = String(clip?.routing?.nodeId || '').trim();
+      const nodeId = String(clip?.routing?.nodeId || (clip?.type === 'audio' && clip?.routing?.route === 'p4-ambience' ? 'p4-ambience' : '')).trim();
       const outputRaw = String(clip?.routing?.output || '').trim();
       if (!nodeId) return;
 
@@ -393,7 +393,47 @@
     };
   }
 
-  function validateShdo(document) {
+  // Match the audited P4 compiler (94080bb): timed authored slots may be
+  // reused; automatic slots advance monotonically, even if earlier ones end.
+  // Raw command clips bypass allocation on the P4.
+  function allocatePixelSegments(clips) {
+    const slots = new Map(), resetDuration = new Set(), errors = [], counts = Object.create(null);
+    const outputs = new Map();
+    const list = (Array.isArray(clips) ? clips : []).filter(c => c && c.enabled !== false && !c.command &&
+      String(c.type || c.action?.type || '').toLowerCase() === 'pixel')
+      .slice().sort((a,b) => Number(a.startMs || 0) - Number(b.startMs || 0));
+    for (const clip of list) {
+      const device = String(clip.action?.targetDeviceId || clip.targetDeviceId || '(unbound)');
+      if (!outputs.has(device)) outputs.set(device, {next:0, busy:Array(16).fill(0), held:Array(16).fill(false), timed:Array(16).fill(false)});
+      const st = outputs.get(device);
+      const p = clip.params || clip.action?.params || {};
+      const start = Number(clip.startMs) || 0, duration = Number(clip.durationMs) || 0;
+      const authored = Number.isInteger(p.segment) && p.segment >= 0;
+      let slot = authored ? Math.min(p.segment,15) : st.next++;
+      const busy = i => st.held[i] || st.busy[i] > start;
+      if (slot < 16 && busy(slot)) {
+        slot = 0; while (slot < 16 && busy(slot)) slot++;
+      }
+      if (slot >= 16) {
+        errors.push({device, clip, detail: (clip.name || clip.id || 'Pixel cue') +
+          ': no free pixel segment slot on "' + device + '" (P4 has 16 segment slots).'});
+        continue;
+      }
+      slots.set(clip,slot);
+      counts[device] = Math.max(counts[device] || 0,slot+1);
+      if (duration === 0) {
+        st.held[slot] = true;
+        if (st.timed[slot]) resetDuration.add(clip);
+        st.timed[slot] = false;
+      } else {
+        st.busy[slot] = Math.min(0xFFFFFFFF,start+duration);
+        st.timed[slot] = true;
+      }
+    }
+    return {slots,resetDuration,errors,counts};
+  }
+
+  function validateShdo(document, options = {}) {
     const errors = [];
     if (!document || typeof document !== 'object') errors.push('Document is not an object.');
     if (document?.schema !== SCHEMA_NAME) errors.push(`Unsupported SHDO schema ${document?.schema || '(missing)'}.`);
@@ -409,6 +449,31 @@
     ['devices', 'tracks', 'clips', 'markers', 'scenes', 'assets'].forEach((field) => {
       if (!Array.isArray(document?.[field])) errors.push(`${field} must be an array.`);
     });
+    // Keep legacy documents editable on import, but never present an unsupported
+    // active clip as a valid executable export. Disabled clips are skipped by P4.
+    if (!options.importOnly) {
+      const devices = new Map((Array.isArray(document?.devices) ? document.devices : []).map(d => [String(d?.id),d]));
+      for (const clip of Array.isArray(document?.clips) ? document.clips : []) {
+        if (!clip || clip.enabled === false) continue;
+        const name = clip.name || clip.id || 'Unnamed clip';
+        const type = String(clip.type || clip.action?.type || '').toLowerCase();
+        if (clip.command) {
+          if (!/^(PIXEL:|AUDIO:NODE:|AMBIENCE:|LAMP:|MOSFET:NODE:|INTERNAL:)/.test(clip.command))
+            errors.push(name + ': unsupported raw runtime command.');
+          continue;
+        }
+        if (!['pixel','audio','mosfet','lamp','lighting','fx','test','log'].includes(type)) {
+          errors.push(name + ': ' + (type || 'unknown') + ' is not supported by the P4 compiler.');
+          continue;
+        }
+        const device = devices.get(String(clip.action?.targetDeviceId || clip.targetDeviceId || ''));
+        const route = device?.binding?.route;
+        const routes = {pixel:['p4-show-pixels','pixel-node','audio-node-pixels','estop-node-pixels'],
+          audio:['audio-node','p4-ambience'],mosfet:['mosfet-node'],lamp:['lamp-node'],lighting:['lamp-node'],fx:['lamp-node']};
+        if (routes[type] && !routes[type].includes(route))
+          errors.push(name + ': missing or unsupported ' + type + ' device route.');
+      }
+    }
     return { valid: errors.length === 0, errors };
   }
 
@@ -416,7 +481,7 @@
     if (!document || typeof document !== 'object') throw new Error('This is not a valid Showduino project file.');
     if (document.schema !== SCHEMA_NAME) return ensurePackageMetadata(clone(document));
 
-    const validation = validateShdo(document);
+    const validation = validateShdo(document, { importOnly: true });
     if (!validation.valid) throw new Error(validation.errors[0]);
     const devices = Array.isArray(document.devices) ? clone(document.devices) : [];
     const deviceById = new Map(devices.map((device) => [String(device.id), device]));
@@ -512,6 +577,7 @@
     toShdo,
     fromShdo,
     validateShdo,
+    allocatePixelSegments,
     describe
   });
 })();

@@ -122,7 +122,6 @@ class SHDOModel {
         }
         return {
           line: 1,
-          segment: 0,
           segmentMode: 'range',
           segmentName: 'Segment A',
           startPixel: 0,

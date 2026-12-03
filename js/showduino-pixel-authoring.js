@@ -729,54 +729,11 @@
     return clamp(slot, 0, PIXEL_SEGMENT_SLOTS - 1, fallbackSlot);
   }
 
-  // W11 — SINGLE SOURCE OF TRUTH for pixel segment slots.
-  // Allocate distinct authored segments first, then auto-assign the lowest
-  // free slot to every other pixel clip. Duplicate authored segments are a
-  // named error (two clips must never compile to the same SEGMENT:n).
-  // Clips are keyed by object identity in the returned Map.
-  // NOTE: PIXEL_SEGMENT_SLOTS is 16 as coded here; firmware truth (16 vs 32)
-  // is UNVERIFIED — see the W11 header before changing this number.
+  // Compatibility wrapper: the canonical allocator is shared by package and deploy.
   function allocatePixelSegments(clips) {
-    var slots = new Map();
-    var errors = [];
-    var used = {};
-    var list = Array.isArray(clips) ? clips : [];
-    // Pass 1: distinct authored segments first.
-    list.forEach(function (clip) {
-      if (!clip || clip.enabled === false) return;
-      var type = String((clip.action && clip.action.type) || clip.type || '').toLowerCase();
-      if (type !== 'pixel') return;
-      var params = (clip.action && clip.action.params) || clip.params || {};
-      var authored = authoredSegment(params, null);
-      if (authored === null || authored === undefined || !isFinite(authored)) return;
-      var device = String(clip.targetDeviceId || (clip.action && clip.action.targetDeviceId) || '(unbound)');
-      var key = device + ':' + authored;
-      if (used[key]) {
-        errors.push((clip.name || 'Unnamed pixel cue') + ': segment ' + authored +
-          ' on "' + device + '" is already used by "' + used[key] +
-          '". Give each pixel cue its own segment or leave the segment unset to auto-assign.');
-        return;
-      }
-      used[key] = clip.name || 'Unnamed pixel cue';
-      slots.set(clip, authored);
-    });
-    // Pass 2: lowest free slot per device for the rest.
-    list.forEach(function (clip) {
-      if (!clip || clip.enabled === false || slots.has(clip)) return;
-      var type = String((clip.action && clip.action.type) || clip.type || '').toLowerCase();
-      if (type !== 'pixel') return;
-      var device = String(clip.targetDeviceId || (clip.action && clip.action.targetDeviceId) || '(unbound)');
-      var slot = 0;
-      while (slot < PIXEL_SEGMENT_SLOTS && used[device + ':' + slot]) slot += 1;
-      if (slot >= PIXEL_SEGMENT_SLOTS) {
-        errors.push((clip.name || 'Unnamed pixel cue') + ': no free pixel segment slot on "' +
-          device + '" (' + PIXEL_SEGMENT_SLOTS + ' slots). Move some cues to another pixel device.');
-        return;
-      }
-      used[device + ':' + slot] = clip.name || 'Unnamed pixel cue';
-      slots.set(clip, slot);
-    });
-    return { slots: slots, errors: errors };
+    var result = window.ShowduinoPackage.allocatePixelSegments(clips);
+    return { slots: result.slots, resetDuration: result.resetDuration,
+      errors: result.errors.map(function (problem) { return problem.detail; }) };
   }
 
   function defaultPixelParams() {
@@ -814,7 +771,9 @@
     var merged = {};
     Object.keys(defaults).forEach(function (key) { merged[key] = defaults[key]; });
     Object.keys(p).forEach(function (key) { merged[key] = p[key]; });
-    merged.segment = clamp(merged.segment != null ? merged.segment : merged.segmentId, 0, PIXEL_SEGMENT_SLOTS - 1, 0);
+    var explicitSlot = authoredSegment(p, null);
+    if (explicitSlot == null) delete merged.segment;
+    else merged.segment = explicitSlot;
     merged.startPixel = clamp(merged.startPixel, 0, 100000, 0);
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
@@ -835,7 +794,7 @@
     var fx = canonicalizeEffect(merged.effect);
     merged.effect = fx || 'SOLID';
     if (!merged.segmentName || merged.segmentName === 'Segment A') {
-      merged.segmentName = 'Segment ' + merged.segment;
+      merged.segmentName = merged.segment == null ? 'Auto segment' : 'Segment ' + merged.segment;
     }
     return merged;
   }

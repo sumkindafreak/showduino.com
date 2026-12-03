@@ -156,7 +156,7 @@
     if (!project || typeof project !== 'object') throw new Error('This is not a valid Showduino project file.');
 
     if (project.schema === window.ShowduinoPackage?.SCHEMA_NAME) {
-      const result = window.ShowduinoPackage.validateShdo(project);
+      const result = window.ShowduinoPackage.validateShdo(project, { importOnly: true });
       if (!result.valid) throw new Error(result.errors[0] || 'Invalid SHDO v2 production.');
       return true;
     }

@@ -169,4 +169,14 @@ const overlapAudio = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',b
 ]};
 const overlapPlan = ShowduinoDeploy.compileShdoForStage(overlapAudio);
 assert.ok(overlapPlan.ok,overlapPlan.errors.join('; '));
-assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP').map(c=>c.timeMs),[2000]);
+// AUD-H06: the surviving end STOP is per-clip (STOP:<file>), not bare.
+assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP:same.wav').map(c=>c.timeMs),[2000]);
+
+// AUD-H19: a long filename whose atomic PLAY:<file>:VOL=<n> would exceed the
+// 63-char P4 command cap falls back to the VOLUME+PLAY pair, as the firmware does.
+const longName = 'a'.repeat(39) + '.wav'; // 43 chars: atomic form would be 67 chars
+const longPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'Long',targetDeviceId:'audio',startMs:0,durationMs:1000,params:{file:longName,volume:60}}
+]});
+assert.ok(longPlan.ok,longPlan.errors.join('; '));
+assert.deepStrictEqual(longPlan.commands.map(c=>c.command),[`AUDIO:NODE:VOLUME:60`,`AUDIO:NODE:PLAY:${longName}`,`AUDIO:NODE:STOP:${longName}`]);

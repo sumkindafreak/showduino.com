@@ -773,6 +773,10 @@
 
   function defaultPixelParams() {
     return {
+      // AUD-H23: one physical pixel line (P4 GPIO23). `line` is always 1;
+      // it survives only as a legacy import field, normalised to 1 by
+      // migratePixelParams. Segment addressing is startPixel + length.
+      line: 1,
       // W11: no 'segment' default. A default of 0 made every Lab-created clip
       // "explicit segment 0" by accident, colliding with every other clip.
       // Leave the segment unset to auto-assign the lowest free slot, or set
@@ -813,11 +817,14 @@
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
     merged.speed = clamp(merged.speed, 1, 100, 50);
-    // W37: clamp the pixel line to the single canonical limit (see
-    // js/showduino-pixel-constants.js) and keep the deprecated count alias
-    // in sync with length so old readers still see it.
+    // AUD-H23: there is one physical pixel line (P4 GPIO23), so `line` is a
+    // legacy import field clamped to the single canonical line
+    // (see js/showduino-pixel-constants.js). Old projects that authored
+    // line 2-32 are normalised to line 1 — the strip their clips always
+    // landed on — instead of keeping a separation that never existed.
+    // Segment addressing is startPixel + length within that strip.
     if (merged.line != null) {
-      var lineMax = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32;
+      var lineMax = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 1;
       var lineMin = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MIN) || 1;
       merged.line = clamp(merged.line, lineMin, lineMax, 1);
     }

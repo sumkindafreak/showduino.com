@@ -164,7 +164,10 @@
         return;
       }
 
-      const nodeId = String(clip?.routing?.nodeId || '').trim();
+      // The onboard P4 ambience route is explicit even when no external node ID is entered.
+      // Do not infer a destination for ordinary unbound Audio Node clips.
+      const explicitAmbience = clip?.type === 'audio' && clip?.routing?.route === 'p4-ambience';
+      const nodeId = String(clip?.routing?.nodeId || '').trim() || (explicitAmbience ? 'p4-ambience' : '');
       const outputRaw = String(clip?.routing?.output || '').trim();
       if (!nodeId) return;
 

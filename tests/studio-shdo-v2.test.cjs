@@ -129,6 +129,22 @@ ambience.routing.nodeId='p4'; ambience.routing.route='p4-ambience'; ambience.par
 ambienceProject.clips.push(ambience);
 const ambienceDoc = ShowduinoPackage.toShdo(ambienceProject);
 assert.equal(ambienceDoc.devices.find(d=>d.id===ambienceDoc.clips[0].targetDeviceId).binding.route,'p4-ambience');
+
+ // The P4 is built in: explicitly selecting its ambience route must not
+ // require an additional external-node identifier.
+ ambience.routing.nodeId='  ';
+ const implicitNodeDoc = ShowduinoPackage.toShdo(ambienceProject);
+ const implicitNode = implicitNodeDoc.devices.find(d=>d.id===implicitNodeDoc.clips[0].targetDeviceId);
+ assert.ok(implicitNode,'Explicit P4 ambience must produce a logical binding');
+ assert.equal(implicitNode.binding.route,'p4-ambience');
+ assert.equal(implicitNode.binding.nodeId,'p4-ambience');
+ const reopenedAmbience = ShowduinoPackage.toShdo(ShowduinoPackage.fromShdo(implicitNodeDoc));
+ assert.equal(reopenedAmbience.devices.find(d=>d.id===reopenedAmbience.clips[0].targetDeviceId).binding.route,'p4-ambience');
+ assert.equal(ShowduinoDeploy.compileShdoForStage(implicitNodeDoc).ok,false,'Do not widen the RAM deployment policy');
+ ambience.routing.route='audio-node';
+ const unboundForeground = ShowduinoPackage.toShdo(ambienceProject);
+ assert.equal(unboundForeground.clips[0].targetDeviceId,undefined,'Do not guess an external audio destination');
+
 const timed = {type:'pixel',targetDeviceId:'p4',startMs:0,durationMs:100,params:{segment:0}};
 const held = {type:'pixel',targetDeviceId:'p4',startMs:100,durationMs:0,params:{segment:0}};
 const overlap = {type:'pixel',targetDeviceId:'p4',startMs:101,durationMs:100,params:{segment:0}};

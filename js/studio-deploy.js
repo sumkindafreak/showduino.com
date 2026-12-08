@@ -132,14 +132,24 @@
     return null;
   }
 
+  // P4 measures the UTF-8 wire buffer, not JavaScript UTF-16 code units.
+  function wireBytes(value) {
+    return new TextEncoder().encode(String(value)).length;
+  }
+
   function addCommand(commands, errors, timeMs, command, source) {
+    if (/[\r\n\x00]/.test(String(command ?? ''))) {
+      errors.push(`${source}: command contains a forbidden line break or NUL.`);
+      return;
+    }
     const clean = cleanToken(command);
     if (!clean) {
       errors.push(`${source}: compiler produced an empty command.`);
       return;
     }
-    if (clean.length > TIMELINE_COMMAND_MAX) {
-      errors.push(`${source}: command is ${clean.length} characters; P4 timeline limit is ${TIMELINE_COMMAND_MAX}.`);
+    const bytes = wireBytes(clean);
+    if (bytes > TIMELINE_COMMAND_MAX) {
+      errors.push(`${source}: command is ${bytes} UTF-8 bytes; P4 timeline limit is ${TIMELINE_COMMAND_MAX}.`);
       return;
     }
     commands.push({
@@ -461,26 +471,10 @@
     };
   }
 
-  // W001/AUD-H13: mirror of new_showduino protocol/showduino_web_timeline_upload_policy.h.
-  // The Communications S3 and the P4 accept only PIXEL:* and AUDIO:NODE:* cues in a
-  // browser timeline upload. Check every command before SHOW:TL:BEGIN is sent so a
-  // refused cue can never leave the P4 with a half-uploaded RAM timeline.
-  //
-  // AUD-H13 (website half): Studio now also accepts MOSFET:NODE:, ESTOP:NODE:PIXEL:,
-  // LAMP:NODE: and INTERNAL:LOG:/INTERNAL:TEST: cues, under exactly the same
-  // integrity checks as the pixel path (SHOW:TL:C shape, uint32 time, payload
-  // <= 63 chars, no CR/LF). LAMP and INTERNAL are included because AUD-H21
-  // needs them: every supplied production carries a log clip, and all-nodes
-  // carries lamp clips, so a MOSFET/ESTOP-only widening would still leave no
-  // supplied production RAM-deployable.
-  //
-  // FIRMWARE HALF STILL OPEN: the firmware policy
-  // (protocol/showduino_web_timeline_upload_policy.h payloadFamilyAllowed,
-  // plus WebApiHandler allowedPayloadFamilies) still refuses everything but
-  // PIXEL/AUDIO:NODE, so a real RAM deploy of a MOSFET/ESTOP/lamp/log show
-  // will still be refused by the S3/P4 until that policy is widened to match.
-  // This change makes Studio stop refusing first; it does not by itself make
-  // the hardware accept the upload. See the AUD-H13/H21 report notes.
+  // Mirror firmware protocol/showduino_web_timeline_upload_policy.h.
+  // Preflight every envelope before BEGIN; firmware still validates individual
+  // commands and owns all emergency/runtime decisions. No onboard ambience
+  // in this RAM transport yet; use canonical SHDO for that route.
   const UPLOAD_PAYLOAD_FAMILIES = [
     'PIXEL:', 'AUDIO:NODE:', 'MOSFET:NODE:', 'ESTOP:NODE:PIXEL:',
     'LAMP:NODE:', 'INTERNAL:LOG:', 'INTERNAL:TEST:'
@@ -488,11 +482,12 @@
 
   function uploadEnvelopeAllowed(command) {
     const cmd = String(command || '');
+    if (/[\r\n\x00]/.test(cmd)) return false;
     if (cmd === 'SHOW:TL:BEGIN' || cmd === 'SHOW:TL:END') return true;
     const match = /^SHOW:TL:C:(\d{1,10}):(.+)$/.exec(cmd);
     if (!match || Number(match[1]) > 0xFFFFFFFF) return false;
     const payload = match[2];
-    if (payload.length > TIMELINE_COMMAND_MAX || /[\r\n]/.test(payload)) return false;
+    if (wireBytes(payload) > TIMELINE_COMMAND_MAX) return false;
     return UPLOAD_PAYLOAD_FAMILIES.some((family) => payload.startsWith(family));
   }
 
@@ -520,6 +515,14 @@
     return payload;
   }
 
+  function assertP4ExportSize(shdo) {
+    const limits = window.ShowduinoFirmwareLimits;
+    if (!limits) throw new Error('P4 compatibility checker unavailable. Reload Studio.');
+    const report = limits.inspect(shdo);
+    const problem = report.problems.find((p) => p.field === 'fileBytes');
+    if (problem) throw new Error(problem.detail + ' Use Export .shdo for an editable backup if needed.');
+  }
+
   function exportForShowEngine(reason) {
     window.ShowduinoProjects.exportCurrentProject();
     notify(reason || 'Canonical SHDO v2 package prepared for the P4 Show Engine.', 'INFO');
@@ -540,6 +543,7 @@
     });
 
     if (!browserAllowsDirectLocalSend()) {
+      assertP4ExportSize(shdo);
       return exportForShowEngine('Public HTTPS Studio prepared the canonical .shdo file. Connect to the isolated Showduino local Studio to deploy directly.');
     }
 
@@ -606,6 +610,7 @@
     compileShdoForStage,
     uploadEnvelopeAllowed,
     uploadPolicyErrors,
+    assertP4ExportSize,
     getConfiguredTarget: configuredTarget,
     setConfiguredTarget,
     normaliseTarget

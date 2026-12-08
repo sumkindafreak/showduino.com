@@ -4,9 +4,8 @@
  * INTERNAL:LOG:/TEST: cues inside SHOW:TL:BEGIN / SHOW:TL:C / SHOW:TL:END, under the
  * same integrity checks (uint32 time, payload <= 63 chars, no CR/LF). Control commands
  * are still refused, and anything else must be refused before the first command is sent.
- * NOTE: the firmware policy itself still allows only PIXEL/AUDIO:NODE, so a real RAM
- * deploy of a MOSFET/ESTOP/lamp/log show still needs that firmware policy widened;
- * this test covers the Studio side only. */
+ * The integrated firmware policy admits these same families; hardware execution
+ * remains a separate bench test. */
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
@@ -29,6 +28,7 @@ load('js/shdo_model.js');
 load('js/showduino-pixel-authoring.js');
 load('js/studio-package.js');
 load('js/showduino-mosfet-authoring.js');
+load('js/studio-firmware-limits.js');
 load('js/studio-deploy.js');
 
 const allowed = ShowduinoDeploy.uploadEnvelopeAllowed;
@@ -53,6 +53,13 @@ assert.strictEqual(allowed('SHOW:TL:C:4294967296:PIXEL:X'), false, 'time above u
 assert.strictEqual(allowed('SHOW:TL:C::PIXEL:X'), false, 'missing time refused');
 assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:' + 'x'.repeat(60)), false, 'payload above 63 chars refused');
 assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:A\nEMERGENCY:CLEAR'), false, 'newline refused');
+assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:' + 'x'.repeat(57)), true, '63 ASCII bytes');
+assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:' + 'é'.repeat(28) + 'x'), true, '63 UTF-8 bytes');
+assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:' + 'é'.repeat(29)), false, '64 UTF-8 bytes');
+assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:A\n'), false, 'terminal newline refused');
+assert.strictEqual(allowed('SHOW:TL:C:1:PIXEL:A\x00B'), false, 'NUL refused');
+assert.throws(() => ShowduinoDeploy.assertP4ExportSize({ metadata: { data: 'x'.repeat(49152) } }), /Persist to SD accepts up to/);
+assert.doesNotThrow(() => ShowduinoDeploy.assertP4ExportSize({ metadata: {} }));
 
 // A real compiled P4 pixel + Audio Node production passes the pre-flight.
 const project = SHDOModel.createProject('Policy');

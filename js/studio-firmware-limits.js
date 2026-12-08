@@ -41,7 +41,8 @@
   const AUDIO_FILE_MAX = 63 - 'AUDIO:NODE:PLAY:'.length; // 47
 
   // Upper bound of compiled cues per clip, from the shdoCompile* functions.
-  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 3, lamp: 2 });
+  // MOSFET emits an initial command plus at most one end OFF/fade; never three.
+  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 2, lamp: 2 });
 
   const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
   function utf8Bytes(text) {
@@ -136,7 +137,7 @@
     });
 
     const clips = Array.isArray(doc?.clips) ? doc.clips : [];
-    if (clips.length > LIMITS.clips) add('clips', 'show', `${clips.length} cues; the P4 accepts up to ${LIMITS.clips}.`);
+    if (clips.length > LIMITS.clips) add('clips', 'show', `${clips.length} authored clips; the SHDO parser accepts up to ${LIMITS.clips}.`);
     const allocation = window.ShowduinoPixelAuthoring?.allocatePixelSegments?.(clips);
     const pixelSlots = allocation?.counts || {};
     if (!allocation && clips.some((c) => c?.enabled !== false && !c?.command && String(c?.type || c?.action?.type || '').toLowerCase() === 'pixel')) {
@@ -172,7 +173,7 @@
       const type = String(clip?.type || '').toLowerCase();
       estimatedCues += clip?.command ? 1 : (CUES_PER_CLIP[type] || 1);
     });
-    if (estimatedCues > LIMITS.cues) add('cues', 'show', `About ${estimatedCues} runtime cues; the P4 holds up to ${LIMITS.cues}.`);
+    if (estimatedCues > LIMITS.cues) add('cues', 'show', `Estimated upper bound ${estimatedCues} compiled cues; SHDO compilation accepts up to ${LIMITS.cues}. This is distinct from the indexed timeline transport capacity.`);
     if (depth(doc, 0) > LIMITS.nesting + 1) add('nesting', 'show', `The file is nested more than ${LIMITS.nesting} levels deep.`);
     // Keys of the objects the P4 reads field by field go into a 32-byte buffer
     // (keys inside skipped values may be any length).

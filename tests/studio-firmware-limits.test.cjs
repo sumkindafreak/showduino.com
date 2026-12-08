@@ -94,3 +94,7 @@ assert.match(slots.detail, /no free pixel segment slot.*16 slots/);
 const hostile = L.checks(show({ label: '<img src=x onerror=alert(1)>'.repeat(4) }));
 assert.ok(hostile.find((c) => c.title === 'P4 compatibility').detail.includes('<img src=x'), 'detail is plain text for the caller to escape');
 console.log(`PASS: Studio P4 limit checker matches the firmware compiler on ${Object.keys(CASES).length} exported shows.`);
+
+// A MOSFET clip has at most two compiler outputs (start and end).
+const mosfetEstimate = L.inspect({ clips: [{type: 'mosfet', durationMs: 1000}, {type: 'mosfet', durationMs: 1000}] });
+assert.strictEqual(mosfetEstimate.estimatedCues, 4, 'MOSFET compiler upper bound is two per clip');

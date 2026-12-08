@@ -81,3 +81,19 @@ assert.strictEqual(errors.length, 1);
 assert.ok(/EMERGENCY/.test(errors[0]) && /nothing was sent/.test(errors[0]));
 
 console.log('Firmware upload policy pre-flight: PIXEL/AUDIO:NODE/MOSFET/ESTOP-pixel/LAMP/INTERNAL accepted; control commands refused before upload.');
+
+// Keep deployment regressions together under the existing CI entry point.
+// Each file owns a fresh VM/global environment, so run it in a separate process.
+// execFileSync propagates non-zero exit status; no skipped or softened assertions.
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+for (const suite of [
+  'studio-lamp-authoring.test.cjs',
+  'studio-pixel-line.test.cjs',
+  'studio-ram-deploy-supplied-productions.test.cjs'
+]) {
+  console.log('Running deployment regression: ' + suite);
+  execFileSync(process.execPath, [path.join(__dirname, suite)], {
+    cwd: path.resolve(__dirname, '..'), stdio: 'inherit'
+  });
+}

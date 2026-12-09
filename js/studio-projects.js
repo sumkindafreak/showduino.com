@@ -568,6 +568,11 @@
     const output = limits ? limits.serialise(shdoDocument) : { text: JSON.stringify(shdoDocument, null, 2), compact: false };
     if (limits && shdoDocument.schema === window.ShowduinoPackage?.SCHEMA_NAME) {
       const report = limits.inspect(shdoDocument);
+      // Export oversize guard (V01 export-error semantics): a file the P4
+      // would refuse to persist must not be handed to the user as a download.
+      // RAM deploy is unaffected — it never persists the file.
+      const sizeProblem = report.problems.find((p) => p.field === 'fileBytes');
+      if (sizeProblem) throw new Error(sizeProblem.detail);
       if (output.compact && !report.problems.some((p) => p.field === 'fileBytes')) {
         notify(`Exported without spacing so the file (${(report.fileBytes / 1024).toFixed(1)} KB) fits the P4's ${limits.LIMITS.fileBytes / 1024} KB limit.`, 'INFO');
       }

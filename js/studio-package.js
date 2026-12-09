@@ -46,7 +46,7 @@
   function typeColor(type) {
     return ({
       audio: '#68d8ff', fx: '#bb86ff', relay: '#ffad5c', mosfet: '#ffc857',
-      pixel: '#00ffc8', trigger: '#ff6f82', lighting: '#d7cc58',
+      pixel: '#00ffc8', trigger: '#ff6f82', lamp: '#d7cc58', lighting: '#d7cc58',
       dmx: '#ff4b86', prop: '#5fcf7b'
     })[type] || '#888888';
   }
@@ -69,7 +69,13 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp';
+      // AUD-H09: lamp, lighting and fx are all compiled by the firmware lamp
+      // compiler (shdoCompileLamp), so they share the lamp device type. The
+      // old 'lantern-node' / 'custom' mappings could never produce a device
+      // whose binding route is lamp-node.
+      case 'lamp': return 'lamp';
+      case 'fx': return 'lamp';
       case 'video': return 'projection';
       default: return 'custom';
     }
@@ -93,7 +99,11 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp-node';
+      // AUD-H09: see deviceTypeForClip — lamp, lighting and fx all compile
+      // through the firmware lamp compiler, so they all bind to lamp-node.
+      case 'lamp': return 'lamp-node';
+      case 'fx': return 'lamp-node';
       case 'video': return 'projection';
       default: return 'unbound';
     }
@@ -154,7 +164,10 @@
         return;
       }
 
-      const nodeId = String(clip?.routing?.nodeId || '').trim();
+      // The onboard P4 ambience route is explicit even when no external node ID is entered.
+      // Do not infer a destination for ordinary unbound Audio Node clips.
+      const explicitAmbience = clip?.type === 'audio' && clip?.routing?.route === 'p4-ambience';
+      const nodeId = String(clip?.routing?.nodeId || '').trim() || (explicitAmbience ? 'p4-ambience' : '');
       const outputRaw = String(clip?.routing?.output || '').trim();
       if (!nodeId) return;
 

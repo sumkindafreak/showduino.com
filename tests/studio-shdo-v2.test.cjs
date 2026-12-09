@@ -89,7 +89,7 @@ assert.ok(plan.uploadCommands[0] === 'SHOW:TL:BEGIN');
 assert.ok(plan.uploadCommands.at(-1) === 'SHOW:TL:END');
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('PIXEL:SEGMENT:0:FX:LIGHTNING')));
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('AUDIO:NODE:PLAY:monster_roar.wav')));
-assert.ok(plan.uploadCommands.every((cmd) => cmd.length <= 100));
+assert.ok(plan.uploadCommands.every((cmd) => cmd.length <= 63)); // M14: firmware 63-char command limit (TIMELINE_COMMAND_MAX)
 
 const blocked = JSON.parse(JSON.stringify(shdo));
 blocked.clips.push({
@@ -129,6 +129,22 @@ ambience.routing.nodeId='p4'; ambience.routing.route='p4-ambience'; ambience.par
 ambienceProject.clips.push(ambience);
 const ambienceDoc = ShowduinoPackage.toShdo(ambienceProject);
 assert.equal(ambienceDoc.devices.find(d=>d.id===ambienceDoc.clips[0].targetDeviceId).binding.route,'p4-ambience');
+
+ // The P4 is built in: explicitly selecting its ambience route must not
+ // require an additional external-node identifier.
+ ambience.routing.nodeId='  ';
+ const implicitNodeDoc = ShowduinoPackage.toShdo(ambienceProject);
+ const implicitNode = implicitNodeDoc.devices.find(d=>d.id===implicitNodeDoc.clips[0].targetDeviceId);
+ assert.ok(implicitNode,'Explicit P4 ambience must produce a logical binding');
+ assert.equal(implicitNode.binding.route,'p4-ambience');
+ assert.equal(implicitNode.binding.nodeId,'p4-ambience');
+ const reopenedAmbience = ShowduinoPackage.toShdo(ShowduinoPackage.fromShdo(implicitNodeDoc));
+ assert.equal(reopenedAmbience.devices.find(d=>d.id===reopenedAmbience.clips[0].targetDeviceId).binding.route,'p4-ambience');
+ assert.equal(ShowduinoDeploy.compileShdoForStage(implicitNodeDoc).ok,false,'Do not widen the RAM deployment policy');
+ ambience.routing.route='audio-node';
+ const unboundForeground = ShowduinoPackage.toShdo(ambienceProject);
+ assert.equal(unboundForeground.clips[0].targetDeviceId,undefined,'Do not guess an external audio destination');
+
 const timed = {type:'pixel',targetDeviceId:'p4',startMs:0,durationMs:100,params:{segment:0}};
 const held = {type:'pixel',targetDeviceId:'p4',startMs:100,durationMs:0,params:{segment:0}};
 const overlap = {type:'pixel',targetDeviceId:'p4',startMs:101,durationMs:100,params:{segment:0}};
@@ -169,4 +185,14 @@ const overlapAudio = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',b
 ]};
 const overlapPlan = ShowduinoDeploy.compileShdoForStage(overlapAudio);
 assert.ok(overlapPlan.ok,overlapPlan.errors.join('; '));
-assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP').map(c=>c.timeMs),[2000]);
+// AUD-H06: the surviving end STOP is per-clip (STOP:<file>), not bare.
+assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP:same.wav').map(c=>c.timeMs),[2000]);
+
+// AUD-H19: a long filename whose atomic PLAY:<file>:VOL=<n> would exceed the
+// 63-char P4 command cap falls back to the VOLUME+PLAY pair, as the firmware does.
+const longName = 'a'.repeat(39) + '.wav'; // 43 chars: atomic form would be 67 chars
+const longPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'Long',targetDeviceId:'audio',startMs:0,durationMs:1000,params:{file:longName,volume:60}}
+]});
+assert.ok(longPlan.ok,longPlan.errors.join('; '));
+assert.deepStrictEqual(longPlan.commands.map(c=>c.command),[`AUDIO:NODE:VOLUME:60`,`AUDIO:NODE:PLAY:${longName}`,`AUDIO:NODE:STOP:${longName}`]);

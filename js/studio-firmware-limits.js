@@ -41,7 +41,7 @@
   const AUDIO_FILE_MAX = 63 - 'AUDIO:NODE:PLAY:'.length; // 47
 
   // Upper bound of compiled cues per clip, from the shdoCompile* functions.
-  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 3, lamp: 2 });
+  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 2, lamp: 2 }); // L12: firmware mosfet max is 2 cues/clip
 
   const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
   function utf8Bytes(text) {

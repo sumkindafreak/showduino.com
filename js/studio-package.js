@@ -31,6 +31,42 @@
     return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
   }
 
+  // Round-2 cue failure policy (js/showduino-cue-policy.js mirrors
+  // firmware protocol/showduino_cue_policy.h). The fallback table is
+  // used only when the policy script is not loaded; it mirrors the
+  // firmware defaults exactly.
+  function cuePolicy() {
+    return (typeof window !== 'undefined' && window.ShowduinoCuePolicy) || null;
+  }
+
+  function defaultCueClass(type, route) {
+    const policy = cuePolicy();
+    if (policy?.classifyClipType) return policy.classifyClipType(type, route);
+    const clipType = String(type || '').toLowerCase();
+    if (clipType === 'mosfet') return 'safety-critical';
+    if (clipType === 'pixel') return route === 'estop-node-pixels' ? 'safety-critical' : 'decorative';
+    if (clipType === 'audio') return route === 'p4-ambience' ? 'decorative' : 'production-critical';
+    if (clipType === 'lamp' || clipType === 'lighting' || clipType === 'fx') return 'production-critical';
+    if (clipType === 'test' || clipType === 'log') return 'decorative';
+    return 'production-critical';
+  }
+
+  function parseCueClass(text) {
+    const policy = cuePolicy();
+    if (policy?.parseClass) return policy.parseClass(text);
+    const value = String(text || '').trim().toLowerCase();
+    if (value === 'decorative' || value === 'deco') return 'decorative';
+    if (value === 'production-critical' || value === 'production' || value === 'critical') return 'production-critical';
+    if (value === 'safety-critical' || value === 'safety') return 'safety-critical';
+    return null;
+  }
+
+  function cueClassDeclarationAllowed(declared, def) {
+    const policy = cuePolicy();
+    if (policy?.declarationAllowed) return policy.declarationAllowed(declared, def);
+    return !(def === 'safety-critical' && declared !== 'safety-critical');
+  }
+
   function slug(value, fallback = 'item') {
     const text = String(value || '').trim().toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -46,7 +82,7 @@
   function typeColor(type) {
     return ({
       audio: '#68d8ff', fx: '#bb86ff', relay: '#ffad5c', mosfet: '#ffc857',
-      pixel: '#00ffc8', trigger: '#ff6f82', lighting: '#d7cc58',
+      pixel: '#00ffc8', trigger: '#ff6f82', lamp: '#d7cc58', lighting: '#d7cc58',
       dmx: '#ff4b86', prop: '#5fcf7b'
     })[type] || '#888888';
   }
@@ -69,7 +105,13 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp';
+      // AUD-H09: lamp, lighting and fx are all compiled by the firmware lamp
+      // compiler (shdoCompileLamp), so they share the lamp device type. The
+      // old 'lantern-node' / 'custom' mappings could never produce a device
+      // whose binding route is lamp-node.
+      case 'lamp': return 'lamp';
+      case 'fx': return 'lamp';
       case 'video': return 'projection';
       default: return 'custom';
     }
@@ -93,7 +135,11 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp-node';
+      // AUD-H09: see deviceTypeForClip — lamp, lighting and fx all compile
+      // through the firmware lamp compiler, so they all bind to lamp-node.
+      case 'lamp': return 'lamp-node';
+      case 'fx': return 'lamp-node';
       case 'video': return 'projection';
       default: return 'unbound';
     }
@@ -314,6 +360,22 @@
       const place = assignment.get(String(clip.id)) || { sceneId: 'scene-main-timeline', cueId: 'cue-main-timeline' };
       const targetDeviceId = clipTargets.get(clip.id);
       const device = targetDeviceId ? devices.find((item) => item.id === targetDeviceId) : null;
+      // Round-2 cue failure policy: the exported .shdo carries the
+      // cue's class on both the clip and its action (the firmware
+      // compiler accepts either). The route-aware default for the clip
+      // type and binding route is the baseline. A declared class is
+      // kept only when it differs from the route-blind type default:
+      // createClip stamps the type default before any route is known,
+      // so a pixel clip's 'decorative' is not an authored choice and
+      // must not override the safety default of an ESTOP-node pixel
+      // (which the firmware compiler would refuse as SAFETY_WEAKENED).
+      // A genuinely authored declaration (upgrade, or a downgrade the
+      // validator must see and refuse) is preserved as written.
+      const routeBlindDefault = defaultCueClass(clip.type, '');
+      const declaredCueClass = parseCueClass(clip.cueClass || clip.action?.cueClass);
+      const cueClass = (declaredCueClass && declaredCueClass !== routeBlindDefault)
+        ? declaredCueClass
+        : defaultCueClass(clip.type, device?.binding?.route || '');
       return {
         id: String(clip.id),
         trackId: String(clip.trackId),
@@ -324,6 +386,7 @@
         startMs: int(clip.startMs),
         durationMs: int(clip.durationMs),
         enabled: clip.enabled !== false,
+        cueClass,
         ...(targetDeviceId ? { targetDeviceId } : {}),
         ...(device ? { target: String(device.name) } : {}),
         action: {
@@ -333,6 +396,7 @@
           ...(device ? { target: String(device.name) } : {}),
           delayMs: 0,
           durationMs: int(clip.durationMs),
+          cueClass,
           value: clip.type === 'audio' ? String(clip.params?.file || '') : String(clip.label || ''),
           notes: String(clip.notes || ''),
           params: clone(clip.params && typeof clip.params === 'object' ? clip.params : {})
@@ -429,6 +493,25 @@
         const device = devices.get(String(clip.targetDeviceId || clip.action?.targetDeviceId || ''));
         if (device?.binding?.route !== 'lamp-node') errors.push(`${name}: requires a lamp-node binding.`);
       }
+
+      // Round-2 cue failure policy: an unknown cueClass is refused, and
+      // a safety default may never be downgraded (a MOSFET or ESTOP-pixel
+      // cue relabelled decorative would dodge the fail-safe). Upgrades
+      // are allowed. The firmware compiler enforces the same rule, so a
+      // hand-edited .shdo cannot slip past Studio either.
+      const rawCueClass = clip.cueClass || clip.action?.cueClass;
+      if (rawCueClass !== undefined && rawCueClass !== null && String(rawCueClass).trim() !== '') {
+        const declared = parseCueClass(rawCueClass);
+        if (!declared) {
+          errors.push(`${name}: unknown cueClass "${rawCueClass}". Use decorative, production-critical or safety-critical.`);
+        } else {
+          const device = devices.get(String(clip.targetDeviceId || clip.action?.targetDeviceId || ''));
+          const def = defaultCueClass(type, device?.binding?.route || '');
+          if (!cueClassDeclarationAllowed(declared, def)) {
+            errors.push(`${name}: cueClass "${declared}" downgrades a safety-critical cue. Safety cues must stay safety-critical.`);
+          }
+        }
+      }
     }
     return { valid: errors.length === 0, errors };
   }
@@ -468,6 +551,11 @@
         label: String(clip.action?.label || clip.name || clip.type || 'Clip'),
         color: typeColor(clip.action?.type || clip.type),
         enabled: clip.enabled !== false,
+        // Round-2 cue failure policy: keep a declared class on import
+        // (clip or action); migration fills the default when absent.
+        ...(clip.cueClass || clip.action?.cueClass
+          ? { cueClass: String(clip.cueClass || clip.action.cueClass) }
+          : {}),
         targetDeviceId: targetDeviceId ? String(targetDeviceId) : '',
         routing: {
           nodeId: String(binding.nodeId || ''),

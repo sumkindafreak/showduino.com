@@ -112,7 +112,9 @@ assert.strictEqual(plan.ok, true, plan.errors.join('\n'));
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('AUDIO:NODE:PLAY:chamber_ambience.wav')));
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('AUDIO:NODE:PIXEL:SEGMENT:0:FX:FIRE')));
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('PIXEL:SEGMENT:1:FX:LIGHTNING')));
+assert.ok(plan.uploadCommands.every((cmd) => cmd === 'SHOW:TL:BEGIN' || cmd === 'SHOW:TL:END' ||
+  cmd.replace(/^SHOW:TL:C:\d+:/, '').length <= 63),
+  'AUD-M14: every upload payload fits the 63-char P4 command limit (the old <= 100 bound would pass commands the firmware refuses)');
 assert.ok(plan.uploadCommands.every((cmd) => !cmd.includes('PIXEL:NODE:LED')), 'must not route via fake LED-XX');
-assert.ok(plan.uploadCommands.every((cmd) => cmd.length <= 100));
 
 console.log(`Audio Node pixel integration passed: ${shdo.devices.length} devices, ${plan.commands.length} P4 commands.`);

@@ -46,7 +46,7 @@
   function typeColor(type) {
     return ({
       audio: '#68d8ff', fx: '#bb86ff', relay: '#ffad5c', mosfet: '#ffc857',
-      pixel: '#00ffc8', trigger: '#ff6f82', lighting: '#d7cc58',
+      pixel: '#00ffc8', trigger: '#ff6f82', lamp: '#d7cc58', lighting: '#d7cc58',
       dmx: '#ff4b86', prop: '#5fcf7b'
     })[type] || '#888888';
   }
@@ -69,7 +69,13 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp';
+      // AUD-H09: lamp, lighting and fx are all compiled by the firmware lamp
+      // compiler (shdoCompileLamp), so they share the lamp device type. The
+      // old 'lantern-node' / 'custom' mappings could never produce a device
+      // whose binding route is lamp-node.
+      case 'lamp': return 'lamp';
+      case 'fx': return 'lamp';
       case 'video': return 'projection';
       default: return 'custom';
     }
@@ -93,7 +99,11 @@
           return 'estop-node-pixels';
         }
         return 'pixel-node';
-      case 'lighting': return 'lantern-node';
+      case 'lighting': return 'lamp-node';
+      // AUD-H09: see deviceTypeForClip — lamp, lighting and fx all compile
+      // through the firmware lamp compiler, so they all bind to lamp-node.
+      case 'lamp': return 'lamp-node';
+      case 'fx': return 'lamp-node';
       case 'video': return 'projection';
       default: return 'unbound';
     }
@@ -406,6 +416,16 @@
         document?.safety?.emergency?.requiresManualClear !== true ||
         document?.safety?.emergency?.autoResume !== false ||
         document?.safety?.emergency?.productionCannotDisable !== true) errors.push('Emergency policy does not match the firmware-authoritative Showduino contract.');
+    // AUD-M10: the firmware requires project.id + project.name and
+    // validates the id charset (shdoIdOk: first char [a-z0-9], rest
+    // [a-z0-9_-], under 48 chars — the firmware lowercases first, so
+    // Studio mirrors that instead of refusing an uppercase id the P4
+    // would accept). Studio used to pass a file the P4 refuses.
+    const projectId = String(document?.project?.id || '');
+    const projectName = String(document?.project?.name || '');
+    if (!projectId || !projectName) errors.push('project.id and project.name are required.');
+    else if (!/^[a-z0-9][a-z0-9_-]{0,46}$/.test(projectId.toLowerCase()))
+      errors.push(`project.id "${projectId}" is not a valid production id (lowercase letters, digits, _ and -, under 48 characters).`);
     ['devices', 'tracks', 'clips', 'markers', 'scenes', 'assets'].forEach((field) => {
       if (!Array.isArray(document?.[field])) errors.push(`${field} must be an array.`);
     });
@@ -415,14 +435,77 @@
       if (!clip || clip.enabled === false) continue;
       const type = String(clip.type || clip.action?.type || '').toLowerCase();
       const name = clip.name || clip.id || 'Unnamed clip';
-      if (clip.command) continue; // Explicit runtime commands are validated by firmware.
+      // AUD-M10: the firmware parser reads times as unsigned integers
+      // (ShdoJson::u32) — a float or negative time fails the whole file
+      // at the P4. Studio used to pass such a file; toShdo sanitises
+      // times on export, but a hand-authored file is validated as-is.
+      // Checked for every enabled clip, including raw-command clips.
+      for (const key of ['startMs', 'durationMs']) {
+        const value = clip[key];
+        if (value !== undefined && (!Number.isInteger(value) || value < 0))
+          errors.push(`${name}: ${key} must be a whole number of milliseconds (0 or more).`);
+      }
+      // AUD-M13: raw-command clips are validated by firmware — and, since
+      // Studio deploy now compiles them too, by the same family check
+      // here, so validation does not pass a clip deploy refuses.
+      if (clip.command) {
+        const raw = String(clip.command);
+        const rawAmbience = raw.startsWith('AMBIENCE:PLAY:/showduino/audio/ambience/') ||
+          raw.startsWith('AMBIENCE:LOOP:/showduino/audio/ambience/') ||
+          raw.startsWith('AMBIENCE:STOP:/showduino/audio/ambience/') ||
+          raw === 'AMBIENCE:STOP' || raw.startsWith('AMBIENCE:VOLUME:');
+        const rawOk = raw.startsWith('PIXEL:') || raw.startsWith('AUDIO:NODE:') ||
+          raw.startsWith('LAMP:') || raw.startsWith('MOSFET:NODE:') ||
+          raw.startsWith('INTERNAL:') || rawAmbience;
+        if (!rawOk) errors.push(`${name}: unsupported raw clip command "${raw}" (the P4 firmware refuses it).`);
+        continue;
+      }
       if (!supported.has(type)) errors.push(`${name}: ${type || 'unknown'} has no P4 compiler.`);
+      // AUD-M22: a clip with no target device compiles nowhere — the P4
+      // firmware refuses the whole production with SHDO_MISSING_DEVICE —
+      // but Studio used to pass such a file. Require every device-bound
+      // clip to name a device that exists in this document. (Log/test
+      // clips need no device; raw-command clips are firmware-validated.)
+      const deviceBound = new Set(['audio', 'pixel', 'mosfet', 'lamp', 'lighting', 'fx']);
+      if (supported.has(type) && deviceBound.has(type)) {
+        const targetId = String(clip.targetDeviceId || clip.action?.targetDeviceId || '');
+        if (!targetId || !devices.has(targetId)) {
+          errors.push(`${name}: no ${type} target device in this production (the P4 firmware refuses it with SHDO_MISSING_DEVICE).`);
+        }
+      }
       const params = clip.params || clip.action?.params || {};
       if (type === 'audio') {
         if (['fadeIn','fadeOut','pan'].some(k => Number(params[k] ?? 0) !== 0) ||
             Number(params.rate ?? 1) !== 1) errors.push(`${name}: fade/pan/rate are not supported by production playback. Clear legacy audio settings.`);
         if (params.volume !== undefined && (!Number.isInteger(params.volume) || params.volume < 0 || params.volume > 100))
           errors.push(`${name}: audio volume must be an integer from 0 to 100.`);
+        // AUD-M18: audio is addressed by filename only — there are no track
+        // numbers — and the cue must fit the 63-char P4 command, so a
+        // filename longer than 47 chars (audio-node) can never play. The
+        // file rule used to be checked only at deploy; a hand-authored file
+        // with a bad name passed validation and failed at the P4 instead.
+        const file = String(params.file || params.asset || clip.action?.value || '');
+        const audioDevice = devices.get(String(clip.targetDeviceId || clip.action?.targetDeviceId || ''));
+        const audioRoute = audioDevice?.binding?.route || '';
+        const audioCheck = (typeof window !== 'undefined') ? window.ShowduinoAudioCheck : undefined;
+        if (!file) {
+          errors.push(`${name}: no audio file is selected.`);
+        } else if (audioRoute !== 'p4-ambience' && audioCheck) {
+          const rule = audioCheck.fileRule(file);
+          if (!rule.ok) errors.push(`${name}: ${rule.reason}`);
+        } else {
+          // No audio-check module loaded, or an ambience clip (the
+          // Audio Node file rule does not cover the ambience path):
+          // enforce the firmware hard limits directly — no traversal,
+          // and the wire command must fit 63 chars.
+          if (file.includes('..')) errors.push(`${name}: audio path may not contain '..'.`);
+          const wire = audioRoute === 'p4-ambience'
+            ? `AMBIENCE:PLAY:${file.startsWith('/') ? file : '/showduino/audio/ambience/' + file}`
+            : `AUDIO:NODE:PLAY:${file}`;
+          if (wire.length > 63) {
+            errors.push(`${name}: audio file "${file}" makes the ${audioRoute === 'p4-ambience' ? 'AMBIENCE:PLAY' : 'AUDIO:NODE:PLAY'} command ${wire.length} characters; the P4 limit is 63. Use a shorter name.`);
+          }
+        }
       }
 
       if (['lamp', 'lighting', 'fx'].includes(type)) {

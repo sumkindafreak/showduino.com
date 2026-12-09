@@ -182,6 +182,15 @@
 
     if (mode === 'pulse') {
       var pulseMs = firmwareU32(p.pulseMs || durationMs || 500, 1, DURATION_MAX_MS, 500);
+      // AUD-M30: the trailing OFF at startMs + durationMs cuts a longer
+      // pulse short with no warning. Refuse instead of silently
+      // truncating the authored pulse; the author extends the clip or
+      // shortens the pulse. No trailing OFF is emitted when the clip
+      // duration is 0, so a zero-duration clip is not truncated.
+      if (durationMs > 0 && pulseMs > durationMs) {
+        errors.push((clip && clip.name || 'MOSFET') + ': pulseMs ' + pulseMs + 'ms exceeds the clip duration ' + durationMs + 'ms; the trailing OFF would cut the pulse short. Extend the clip or shorten the pulse.');
+        return;
+      }
       if (duty <= 0) add(startMs, 'OUT:' + ch + ':OFF');
       else add(startMs, 'OUT:' + ch + ':PULSE:' + duty + ':' + pulseMs);
       // The current P4 compiler emits an end OFF for a positive clip duration.

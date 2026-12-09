@@ -51,6 +51,9 @@ class SHDOModel {
       mosfet: '#ffc857',
       pixel: '#00ffc8',
       trigger: '#ff6f82',
+      // Lamp clips drive the S3 Lamp Node (route lamp-node); same gold family
+      // as the legacy lighting type, which the firmware also compiles as lamp.
+      lamp: '#d7cc58',
       // Legacy colours retained so old imported projects remain readable.
       lighting: '#d7cc58',
       dmx: '#ff4b86',
@@ -76,6 +79,9 @@ class SHDOModel {
       mosfet: '#ffc857',
       pixel: '#00ffc8',
       trigger: '#ff6f82',
+      // Lamp clips drive the S3 Lamp Node (route lamp-node); same gold family
+      // as the legacy lighting type, which the firmware also compiles as lamp.
+      lamp: '#d7cc58',
       // Legacy compatibility.
       lighting: '#d7cc58',
       dmx: '#ff4b86',
@@ -112,6 +118,15 @@ class SHDOModel {
         return { file: '', volume: 100, loop: false };
       case 'fx':
         return { effect: 'custom', intensity: 100, rampIn: 0, rampOut: 0, safeStop: true };
+      // AUD-H09: lamp is a first-class authoring type. Firmware compiles it via
+      // shdoCompileLamp: effect is a lamp-table token (IGNITE/EXTINGUISH or an
+      // FX token such as STEADY_FLAME/FLARE) and brightness is 0-100 (the P4
+      // compiler rescales values above 100 from the 0-255 range). Speed /
+      // intensity / randomness are NOT in the defaults: the node parses SPD= /
+      // INT= / RAND= but the .shdo compiler never emits them (AUD-M34), so
+      // authoring them here would promise behaviour the show cannot deliver.
+      case 'lamp':
+        return { effect: 'IGNITE', brightness: 80 };
       case 'relay':
         return { out: 'out1', mode: 'hold', state: true, pulseMs: 0, safeOff: true };
       case 'mosfet':
@@ -135,8 +150,14 @@ class SHDOModel {
           brightness: 255,
           effect: 'SOLID',
           speed: 50,
-          intensity: 80,
-          randomness: 70,
+          // AUD-M12: intensity/randomness defaults match the firmware
+          // compiler (shdoParseParams: intensity 100, randomness 0), so a
+          // Studio clip and a hand-authored clip omitting these fields
+          // render the same. Length stays 10 as the Studio authoring
+          // default — it is always exported explicitly, so the firmware's
+          // own default of 1 never applies to a Studio file.
+          intensity: 100,
+          randomness: 0,
           reverse: false,
           fadeMs: 0,
           blackoutAtEnd: false
@@ -239,6 +260,12 @@ class SHDOModel {
         }
       }
       if (clip.type === 'audio') clip.params = { ...SHDOModel._defaultParams('audio'), ...clip.params };
+      // AUD-H09: lamp clips get lamp defaults (IGNITE, brightness 80). Legacy
+      // lighting/fx clips keep their own params: the deploy compiler validates
+      // the effect token against the firmware lamp table and refuses unknown
+      // tokens (e.g. the old fx default 'custom') instead of silently
+      // rewriting them.
+      if (clip.type === 'lamp') clip.params = { ...SHDOModel._defaultParams('lamp'), ...clip.params };
       if (['dmx', 'lighting', 'prop'].includes(clip.type)) {
         clip.legacy = true;
         clip.params.legacy = true;

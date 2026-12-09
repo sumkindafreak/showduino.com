@@ -244,6 +244,14 @@
     return PIXEL_ROUTE;
   }
 
+  // AUD-M28: the absolute pixel maximum for a route — the fallback range
+  // limit when a binding declares no pixelCount. P4 show line 1024, every
+  // node line 512 (SHOWDUINO_PIXEL_P4_MAX_PIXELS /
+  // SHOWDUINO_PIXEL_NODE_MAX_PIXELS in the firmware).
+  function maxPixelsForRoute(route) {
+    return String(route || '') === P4_ROUTE ? P4_MAX_PIXELS : PIXEL_NODE_MAX_PIXELS;
+  }
+
   function typeForNodeId(nodeId) {
     if (isP4Id(nodeId)) return P4_TYPE;
     if (isAudioPixelId(nodeId)) return AUDIO_PIXEL_TYPE;
@@ -267,6 +275,9 @@
     var initialised = haveLive ? lighting.showPixelsReady === true : true;
     var online = p4Online === false ? false : (haveLive ? p4Online !== false : true);
     var pixelCount = Number(lighting.showPixelsConfiguredCount || lighting.showPixelsCount || 0) || 0;
+    // AUD-M33: the P4 show line's persistent global brightness
+    // (/api/lighting showPixelsBrightness) multiplies every segment.
+    var globalBrightness = Number(lighting.showPixelsBrightness);
     return {
       logicalId: P4_LOGICAL_ID,
       deviceId: P4_DEVICE_ID,
@@ -278,6 +289,7 @@
       missing: false,
       initialised: initialised,
       pixelCount: pixelCount,
+      globalBrightness: (globalBrightness >= 0 && globalBrightness <= 255) ? globalBrightness : undefined,
       maxPixels: Number(lighting.showPixelsMax) > 0 ? Number(lighting.showPixelsMax) : P4_MAX_PIXELS,
       segments: PIXEL_SEGMENT_SLOTS,
       state: !online ? 'OFFLINE' : (initialised ? 'READY' : 'NOT INITIALISED'),
@@ -302,6 +314,9 @@
     var pixelCount = Number(pixel.configured || pixel.count || pixel.pixelCount || 0) || 0;
     var maxPixels = Number(pixel.max || pixel.maxPixels || AUDIO_PIXEL_MAX_PIXELS) || AUDIO_PIXEL_MAX_PIXELS;
     var pin = Number(pixel.pin || 22) || 22;
+    // AUD-M33: the Audio Node pixel line's persistent global brightness
+    // (/api/system audioNode.pixel.brightness) multiplies every segment.
+    var globalBrightness = Number(pixel.brightness);
     return {
       logicalId: AUDIO_LOGICAL_ID,
       deviceId: AUDIO_PIXEL_DEVICE_ID,
@@ -313,6 +328,7 @@
       missing: false,
       initialised: initialised,
       pixelCount: pixelCount,
+      globalBrightness: (globalBrightness >= 0 && globalBrightness <= 255) ? globalBrightness : undefined,
       maxPixels: maxPixels,
       segments: PIXEL_SEGMENT_SLOTS,
       state: !online ? 'OFFLINE' : (initialised ? 'READY' : 'NOT INITIALISED'),
@@ -389,6 +405,10 @@
     var initialised = node.initialised === true;
     var pixelCount = Number(node.pixelCount || 0) || 0;
     var maxPixels = Number(node.maxPixels) > 0 ? Number(node.maxPixels) : PIXEL_NODE_MAX_PIXELS;
+    // AUD-M33: the node's persistent global brightness (/api/lighting
+    // pixelNodes[].brightness, from the keepalive STATUS B<0-255>)
+    // multiplies every segment. Absent on old node firmware.
+    var globalBrightness = Number(node.brightness);
     var state = text(node.state);
     if (!state) {
       if (!online) state = 'OFFLINE';
@@ -406,6 +426,7 @@
       missing: false,
       initialised: initialised,
       pixelCount: pixelCount,
+      globalBrightness: (globalBrightness >= 0 && globalBrightness <= 255) ? globalBrightness : undefined,
       maxPixels: maxPixels,
       segments: Number(node.segments) >= 0 ? Number(node.segments) : PIXEL_SEGMENT_SLOTS,
       state: state,
@@ -453,6 +474,9 @@
       existing.segments = incoming.segments || existing.segments;
       existing.state = incoming.state || existing.state;
       existing.firmware = incoming.firmware || existing.firmware;
+      // AUD-M33: a live global brightness replaces any earlier value;
+      // a live output that does not report one leaves it unknown.
+      if (typeof incoming.globalBrightness === 'number') existing.globalBrightness = incoming.globalBrightness;
       existing.missing = false;
       if (incoming.source === 'live') existing.source = 'live';
     }
@@ -773,6 +797,10 @@
 
   function defaultPixelParams() {
     return {
+      // AUD-H23: one physical pixel line (P4 GPIO23). `line` is always 1;
+      // it survives only as a legacy import field, normalised to 1 by
+      // migratePixelParams. Segment addressing is startPixel + length.
+      line: 1,
       // W11: no 'segment' default. A default of 0 made every Lab-created clip
       // "explicit segment 0" by accident, colliding with every other clip.
       // Leave the segment unset to auto-assign the lowest free slot, or set
@@ -791,8 +819,12 @@
       brightness: 255,
       effect: 'SOLID',
       speed: 50,
-      intensity: 80,
-      randomness: 70,
+      // AUD-M12: intensity/randomness defaults match the firmware compiler
+      // (shdoParseParams: intensity 100, randomness 0). Length stays 10 as
+      // the Studio authoring default; it is always exported explicitly, so
+      // the firmware's own default of 1 never applies to a Studio file.
+      intensity: 100,
+      randomness: 0,
       reverse: false,
       fadeMs: 0,
       blackoutAtEnd: false
@@ -813,17 +845,20 @@
     merged.length = clamp(merged.length, 1, 100000, 10);
     merged.brightness = clamp(merged.brightness, 0, 255, 255);
     merged.speed = clamp(merged.speed, 1, 100, 50);
-    // W37: clamp the pixel line to the single canonical limit (see
-    // js/showduino-pixel-constants.js) and keep the deprecated count alias
-    // in sync with length so old readers still see it.
+    // AUD-H23: there is one physical pixel line (P4 GPIO23), so `line` is a
+    // legacy import field clamped to the single canonical line
+    // (see js/showduino-pixel-constants.js). Old projects that authored
+    // line 2-32 are normalised to line 1 — the strip their clips always
+    // landed on — instead of keeping a separation that never existed.
+    // Segment addressing is startPixel + length within that strip.
     if (merged.line != null) {
-      var lineMax = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 32;
+      var lineMax = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MAX) || 1;
       var lineMin = (typeof window !== 'undefined' && window.ShowduinoPixelConstants && window.ShowduinoPixelConstants.PIXEL_LINE_MIN) || 1;
       merged.line = clamp(merged.line, lineMin, lineMax, 1);
     }
     if (merged.length != null) merged.count = merged.length;
-    merged.intensity = clamp(merged.intensity, 0, 100, 80);
-    merged.randomness = clamp(merged.randomness, 0, 100, 70);
+    merged.intensity = clamp(merged.intensity, 0, 100, 100);
+    merged.randomness = clamp(merged.randomness, 0, 100, 0);
     merged.reverse = Boolean(merged.reverse);
     merged.blackoutAtEnd = Boolean(merged.blackoutAtEnd);
     var fx = canonicalizeEffect(merged.effect);
@@ -882,6 +917,29 @@
         code: 'RANGE_LIMIT',
         kind: 'hardware',
         message: name + ': range exceeds this output\'s ' + maxPixels + '-pixel maximum'
+      });
+    }
+    // AUD-M28: when the output is missing or offline the range warning
+    // above used to be skipped entirely, so an out-of-range clip deployed
+    // and the node rejected it at runtime with PIXEL:ERROR:RANGE,
+    // silently. Say so instead of staying quiet — the author can only
+    // fix a range they know is unverified.
+    if (result.output && result.output.missing) {
+      result.warnings.push({
+        code: 'RANGE_UNVERIFIED',
+        kind: 'hardware',
+        message: name + ': output is missing or offline; the pixel range cannot be verified and the node will reject an out-of-range clip at runtime'
+      });
+    }
+    // AUD-M33: the node's persistent global brightness multiplies every
+    // segment, so a previous show's setting silently dims this one.
+    // Warn when the live output reports one below full.
+    if (result.output && typeof result.output.globalBrightness === 'number' && result.output.globalBrightness < 255) {
+      var pct = Math.round(result.output.globalBrightness * 100 / 255);
+      result.warnings.push({
+        code: 'GLOBAL_BRIGHTNESS',
+        kind: 'hardware',
+        message: name + ': global brightness is ' + result.output.globalBrightness + '/255 — every segment renders at about ' + pct + '% of its authored brightness. Reset it to 255 before the show if that is not intended'
       });
     }
     result.ok = result.errors.length === 0;
@@ -1092,6 +1150,7 @@
     escapeHtml: escapeHtml,
     shdoDeviceForNode: shdoDeviceForNode,
     commandPrefix: commandPrefix,
+    maxPixelsForRoute: maxPixelsForRoute,
     authoredSegment: authoredSegment,
     allocatePixelSegments: allocatePixelSegments,
     defaultPixelParams: defaultPixelParams,

@@ -171,7 +171,7 @@ const fireClip = SHDOModel.createClip(pixelTrack.id, 'pixel', 0, 5000, 'Fire');
 fireClip.routing.nodeId = 'ESTOP-01';
 fireClip.routing.output = 'gpio2';
 fireClip.params = ShowduinoPixelAuthoring.migratePixelParams({
-  segment: 0, startPixel: 0, length: 30, effect: 'FIRE', brightness: 200, speed: 60
+  segment: 0, startPixel: 0, length: 30, effect: 'FIRE', brightness: 200, speed: 60, blackoutAtEnd: true
 });
 
 const ledClip = SHDOModel.createClip(pixelTrack.id, 'pixel', 1000, 2000, 'LED Flicker');
@@ -216,5 +216,33 @@ assert.ok(plan.uploadCommands.every((cmd) => {
 /* Round-trip identity */
 const collected = ShowduinoPixelAuthoring.listPixelOutputs({ project: shdo, live: { fetched: true } });
 assert.ok(collected.some((item) => item.logicalId === 'ESTOP-01' && item.route === 'estop-node-pixels'));
+
+/* AUD-M24: this test used to cover routing only. Safety behaviour: */
+// 1. The ESTOP plan passes the Studio upload envelope — emergency
+//    pixels are actually deployable via RAM, not just routable.
+assert.deepStrictEqual(ShowduinoDeploy.uploadPolicyErrors(plan), [],
+  'the ESTOP plan passes the upload envelope');
+// 2. No command of the ESTOP clip (segment 0) ever falls back to an
+//    ordinary PIXEL: prefix — including its end STOP at 5000 ms.
+assert.ok(!plan.commands.some((c) => c.command.startsWith('PIXEL:SEGMENT:0:')),
+  'segment 0 (the ESTOP clip) never appears as an ordinary PIXEL: command');
+assert.ok(plan.commands.some((c) => c.command === 'ESTOP:NODE:PIXEL:SEGMENT:0:STOP' && c.timeMs === 5000),
+  'the ESTOP clip end STOP is ESTOP-prefixed');
+// 3. The emergency safety contract behind the ESTOP pixels cannot be
+//    weakened in the file: pixelOverride must stay all-white, the show
+//    must stop on emergency, clearing must stay manual, and the show
+//    must never auto-resume.
+for (const tamper of [
+  (d) => { d.safety.emergency.pixelOverride = 'none'; },
+  (d) => { d.safety.emergency.autoResume = true; },
+  (d) => { d.safety.emergency.requiresManualClear = false; },
+  (d) => { d.safety.emergency.stopTimeline = false; },
+  (d) => { d.safety.emergency.productionCannotDisable = false; }
+]) {
+  const copy = JSON.parse(JSON.stringify(shdo));
+  tamper(copy);
+  assert.strictEqual(ShowduinoPackage.validateShdo(copy).valid, false,
+    'a weakened emergency policy is refused');
+}
 
 console.log(`Emergency Node pixel integration passed: ${shdo.devices.length} devices, ${plan.commands.length} P4 commands.`);

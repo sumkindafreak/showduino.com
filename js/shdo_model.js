@@ -51,6 +51,9 @@ class SHDOModel {
       mosfet: '#ffc857',
       pixel: '#00ffc8',
       trigger: '#ff6f82',
+      // Lamp clips drive the S3 Lamp Node (route lamp-node); same gold family
+      // as the legacy lighting type, which the firmware also compiles as lamp.
+      lamp: '#d7cc58',
       // Legacy colours retained so old imported projects remain readable.
       lighting: '#d7cc58',
       dmx: '#ff4b86',
@@ -76,6 +79,9 @@ class SHDOModel {
       mosfet: '#ffc857',
       pixel: '#00ffc8',
       trigger: '#ff6f82',
+      // Lamp clips drive the S3 Lamp Node (route lamp-node); same gold family
+      // as the legacy lighting type, which the firmware also compiles as lamp.
+      lamp: '#d7cc58',
       // Legacy compatibility.
       lighting: '#d7cc58',
       dmx: '#ff4b86',
@@ -89,12 +95,36 @@ class SHDOModel {
       durationMs,
       label: label || (type.charAt(0).toUpperCase() + type.slice(1)),
       color: colors[type] || '#00ffc8',
+      // Round-2 cue failure policy: the class decides what happens when
+      // this cue fails (decorative = log and continue, production =
+      // controlled stop, safety = fail-safe immediately). Defaulted per
+      // clip type so existing productions keep working; an author may
+      // upgrade a cue, but a safety default may never be downgraded
+      // (enforced by the .shdo compiler and Studio validation).
+      cueClass: SHDOModel._defaultCueClass(type, ''),
       routing: {
         nodeId: '',
         output: ''
       },
       params: SHDOModel._defaultParams(type)
     };
+  }
+
+  // Default cue class for a clip type (and binding route when known).
+  // Delegates to ShowduinoCuePolicy when it is loaded; the fallback
+  // table mirrors firmware protocol/showduino_cue_policy.h for callers
+  // that load the model standalone (e.g. older tests).
+  static _defaultCueClass(type, route = '') {
+    if (typeof window !== 'undefined' && window.ShowduinoCuePolicy?.classifyClipType) {
+      return window.ShowduinoCuePolicy.classifyClipType(type, route);
+    }
+    const clipType = String(type || '').toLowerCase();
+    if (clipType === 'mosfet') return 'safety-critical';
+    if (clipType === 'pixel') return route === 'estop-node-pixels' ? 'safety-critical' : 'decorative';
+    if (clipType === 'audio') return route === 'p4-ambience' ? 'decorative' : 'production-critical';
+    if (clipType === 'lamp' || clipType === 'lighting' || clipType === 'fx') return 'production-critical';
+    if (clipType === 'test' || clipType === 'log') return 'decorative';
+    return 'production-critical';
   }
 
   static createMarker(timeMs = 0, label = 'Marker') {
@@ -112,6 +142,15 @@ class SHDOModel {
         return { file: '', volume: 100, loop: false };
       case 'fx':
         return { effect: 'custom', intensity: 100, rampIn: 0, rampOut: 0, safeStop: true };
+      // AUD-H09: lamp is a first-class authoring type. Firmware compiles it via
+      // shdoCompileLamp: effect is a lamp-table token (IGNITE/EXTINGUISH or an
+      // FX token such as STEADY_FLAME/FLARE) and brightness is 0-100 (the P4
+      // compiler rescales values above 100 from the 0-255 range). Speed /
+      // intensity / randomness are NOT in the defaults: the node parses SPD= /
+      // INT= / RAND= but the .shdo compiler never emits them (AUD-M34), so
+      // authoring them here would promise behaviour the show cannot deliver.
+      case 'lamp':
+        return { effect: 'IGNITE', brightness: 80 };
       case 'relay':
         return { out: 'out1', mode: 'hold', state: true, pulseMs: 0, safeOff: true };
       case 'mosfet':
@@ -135,8 +174,14 @@ class SHDOModel {
           brightness: 255,
           effect: 'SOLID',
           speed: 50,
-          intensity: 80,
-          randomness: 70,
+          // AUD-M12: intensity/randomness defaults match the firmware
+          // compiler (shdoParseParams: intensity 100, randomness 0), so a
+          // Studio clip and a hand-authored clip omitting these fields
+          // render the same. Length stays 10 as the Studio authoring
+          // default — it is always exported explicitly, so the firmware's
+          // own default of 1 never applies to a Studio file.
+          intensity: 100,
+          randomness: 0,
           reverse: false,
           fadeMs: 0,
           blackoutAtEnd: false
@@ -207,6 +252,13 @@ class SHDOModel {
       clip.routing.nodeId = clip.routing.nodeId || '';
       clip.routing.output = clip.routing.output || '';
       clip.params = clip.params && typeof clip.params === 'object' ? clip.params : SHDOModel._defaultParams(clip.type);
+      // Round-2 cue failure policy: older projects have no cueClass.
+      // Default it per clip type and binding route so they keep the
+      // behaviour they always had (pixel = decorative, audio = story,
+      // MOSFET / ESTOP pixels = safety). A declared class is kept as
+      // authored; the compiler and validator enforce the no-downgrade
+      // rule for safety defaults.
+      if (!clip.cueClass) clip.cueClass = SHDOModel._defaultCueClass(clip.type, clip.routing.route || '');
 
       if (clip.type === 'pixel') {
         if (typeof window !== 'undefined' && window.ShowduinoPixelAuthoring?.migratePixelParams) {
@@ -239,6 +291,12 @@ class SHDOModel {
         }
       }
       if (clip.type === 'audio') clip.params = { ...SHDOModel._defaultParams('audio'), ...clip.params };
+      // AUD-H09: lamp clips get lamp defaults (IGNITE, brightness 80). Legacy
+      // lighting/fx clips keep their own params: the deploy compiler validates
+      // the effect token against the firmware lamp table and refuses unknown
+      // tokens (e.g. the old fx default 'custom') instead of silently
+      // rewriting them.
+      if (clip.type === 'lamp') clip.params = { ...SHDOModel._defaultParams('lamp'), ...clip.params };
       if (['dmx', 'lighting', 'prop'].includes(clip.type)) {
         clip.legacy = true;
         clip.params.legacy = true;

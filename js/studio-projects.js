@@ -623,6 +623,18 @@
           }
           state.project = copy;
           await saveCurrentProject();
+          // AUD-L05: the 5 MB import cap is a parsing guard, not a promise
+          // the show can deploy — the P4 Persist to SD limit is 48 KB.
+          // Say so at import time, with the size, instead of letting a
+          // successful import imply the show will deploy.
+          const deployLimits = window.ShowduinoFirmwareLimits;
+          if (deployLimits && window.ShowduinoPackage?.toShdo) {
+            const exported = window.ShowduinoPackage.toShdo(copy);
+            const report = deployLimits.inspect(exported);
+            if (report.problems.some((p) => p.field === 'fileBytes')) {
+              notify(`Imported, but this show is ${(report.fileBytes / 1024).toFixed(1)} KB — over the P4's ${deployLimits.LIMITS.fileBytes / 1024} KB deploy limit. Trim or split it before deploying.`, 'WARN');
+            }
+          }
           notify(taken
             ? `Imported as a new copy: ${state.project.project.name}. A saved show already uses this file's ID, so it was kept unchanged.`
             : `Imported Showduino production: ${state.project.project.name}`, 'INFO');

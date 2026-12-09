@@ -89,7 +89,9 @@ assert.ok(plan.uploadCommands[0] === 'SHOW:TL:BEGIN');
 assert.ok(plan.uploadCommands.at(-1) === 'SHOW:TL:END');
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('PIXEL:SEGMENT:0:FX:LIGHTNING')));
 assert.ok(plan.uploadCommands.some((cmd) => cmd.includes('AUDIO:NODE:PLAY:monster_roar.wav')));
-assert.ok(plan.uploadCommands.every((cmd) => cmd.length <= 100));
+assert.ok(plan.uploadCommands.every((cmd) => cmd === 'SHOW:TL:BEGIN' || cmd === 'SHOW:TL:END' ||
+  cmd.replace(/^SHOW:TL:C:\d+:/, '').length <= 63),
+  'AUD-M14: every upload payload fits the 63-char P4 command limit (the old <= 100 bound would pass commands the firmware refuses)');
 
 const blocked = JSON.parse(JSON.stringify(shdo));
 blocked.clips.push({
@@ -169,4 +171,122 @@ const overlapAudio = {schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',b
 ]};
 const overlapPlan = ShowduinoDeploy.compileShdoForStage(overlapAudio);
 assert.ok(overlapPlan.ok,overlapPlan.errors.join('; '));
-assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP').map(c=>c.timeMs),[2000]);
+// AUD-H06: the surviving end STOP is per-clip (STOP:<file>), not bare.
+assert.deepStrictEqual(overlapPlan.commands.filter(c=>c.command==='AUDIO:NODE:STOP:same.wav').map(c=>c.timeMs),[2000]);
+
+// AUD-H19: a long filename whose atomic PLAY:<file>:VOL=<n> would exceed the
+// 63-char P4 command cap falls back to the VOLUME+PLAY pair, as the firmware does.
+const longName = 'a'.repeat(39) + '.wav'; // 43 chars: atomic form would be 67 chars
+const longPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'Long',targetDeviceId:'audio',startMs:0,durationMs:1000,params:{file:longName,volume:60}}
+]});
+assert.ok(longPlan.ok,longPlan.errors.join('; '));
+assert.deepStrictEqual(longPlan.commands.map(c=>c.command),[`AUDIO:NODE:VOLUME:60`,`AUDIO:NODE:PLAY:${longName}`,`AUDIO:NODE:STOP:${longName}`]);
+
+// AUD-M10: Studio validation mirrors the firmware on project.id and
+// clip times. The firmware requires project.id + name and checks the
+// id charset (shdoIdOk, lowercased first), and reads times as unsigned
+// integers — a float or negative time fails the whole file at the P4.
+// Studio used to pass all of these.
+function m10Doc(mutator) {
+  const doc = ShowduinoPackage.toShdo(SHDOModel.createProject('M10'));
+  mutator(doc);
+  return ShowduinoPackage.validateShdo(doc).errors;
+}
+assert.ok(m10Doc((doc) => { doc.project.id = 'My Show!'; }).some((e) => /project\.id/.test(e)),
+  'an id with spaces/punctuation is refused');
+assert.ok(m10Doc((doc) => { doc.project.id = ''; }).some((e) => /project\.id and project\.name are required/.test(e)),
+  'a missing project.id is refused');
+assert.ok(!m10Doc((doc) => { doc.project.id = 'MyShow'; }).some((e) => /project\.id/.test(e)),
+  'an uppercase id passes: the firmware lowercases it before checking');
+assert.ok(!m10Doc((doc) => {}).some((e) => /project\.id/.test(e)),
+  'a Studio UUID project.id passes the charset check');
+assert.ok(m10Doc((doc) => { doc.clips.push({ type: 'test', name: 'Float', startMs: 100.5, durationMs: 100 }); }).some((e) => /startMs must be a whole number/.test(e)),
+  'a fractional startMs is refused');
+assert.ok(m10Doc((doc) => { doc.clips.push({ type: 'test', name: 'Negative', startMs: 0, durationMs: -5 }); }).some((e) => /durationMs must be a whole number/.test(e)),
+  'a negative durationMs is refused');
+assert.ok(m10Doc((doc) => { doc.clips.push({ type: 'test', name: 'String', startMs: '100', durationMs: 100 }); }).some((e) => /startMs must be a whole number/.test(e)),
+  'a string startMs is refused');
+
+console.log('AUD-M10: validateShdo mirrors the firmware on project.id charset and integer clip times.');
+
+// AUD-M13: raw-command clips compile on the P4 but Studio deploy used
+// to ignore them. Deploy now passes them through with the firmware's
+// family check; validation applies the same check.
+const rawDoc = { schema: ShowduinoPackage.SCHEMA_NAME, devices: [], clips: [
+  { type: 'test', name: 'Raw pixel', startMs: 0, durationMs: 0, command: 'PIXEL:SEGMENT:0:FX:SOLID' },
+  { type: 'test', name: 'Raw audio', startMs: 100, durationMs: 0, command: 'AUDIO:NODE:PLAY:scream.wav' },
+  { type: 'test', name: 'Raw log', startMs: 200, durationMs: 0, command: 'INTERNAL:LOG:raw:hello' },
+  { type: 'test', name: 'Raw ambience', startMs: 300, durationMs: 0, command: 'AMBIENCE:PLAY:/showduino/audio/ambience/machine.wav' }
+]};
+const rawPlan = ShowduinoDeploy.compileShdoForStage(rawDoc);
+assert.ok(rawPlan.ok, rawPlan.errors.join('; '));
+assert.deepStrictEqual(rawPlan.commands.map((c) => c.command), [
+  'PIXEL:SEGMENT:0:FX:SOLID', 'AUDIO:NODE:PLAY:scream.wav',
+  'INTERNAL:LOG:raw:hello', 'AMBIENCE:PLAY:/showduino/audio/ambience/machine.wav']);
+assert.ok(!rawPlan.warnings.some((w) => /RAM deploy refuses AMBIENCE/.test(w)),
+  'raw AMBIENCE no longer warns: AMBIENCE: is an admitted RAM upload family (AUD-H10 deploy half)');
+const rawBad = ShowduinoDeploy.compileShdoForStage({ schema: ShowduinoPackage.SCHEMA_NAME, devices: [], clips: [
+  { type: 'test', name: 'Raw bogus', startMs: 0, durationMs: 0, command: 'FOO:BAR:baz' }] });
+assert.ok(!rawBad.ok && rawBad.errors.some((e) => /unsupported raw clip command/.test(e)),
+  'an unknown raw family is refused at compile');
+const rawLong = ShowduinoDeploy.compileShdoForStage({ schema: ShowduinoPackage.SCHEMA_NAME, devices: [], clips: [
+  { type: 'test', name: 'Raw long', startMs: 0, durationMs: 0, command: 'PIXEL:' + 'X'.repeat(60) }] });
+assert.ok(!rawLong.ok && rawLong.errors.some((e) => /63/.test(e)),
+  'a raw command over the 63-char cap is refused at compile');
+const rawValid = m10Doc((doc) => {
+  doc.clips.push({ type: 'test', name: 'Raw ok', startMs: 0, durationMs: 0, command: 'PIXEL:SEGMENT:0:FX:SOLID' });
+  doc.clips.push({ type: 'test', name: 'Raw bad', startMs: 0, durationMs: 0, command: 'DMX:1:255' });
+});
+assert.ok(rawValid.some((e) => /unsupported raw clip command/.test(e)),
+  `validation refuses an unknown raw family: ${rawValid.join('; ')}`);
+assert.ok(!rawValid.some((e) => /Raw ok/.test(e)), 'a supported raw command passes validation');
+
+console.log('AUD-M13: raw-command clips deploy through Studio with the firmware family check.');
+// AUD-L08: a looped clip with no duration has no end cue — warn at deploy
+// instead of letting it play forever unnoticed. A timed loop stays silent.
+const loopPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'Bed',targetDeviceId:'audio',startMs:0,durationMs:0,params:{file:'bed.wav',volume:60,loop:true}}
+]});
+assert.ok(loopPlan.ok,loopPlan.errors.join('; '));
+assert.deepStrictEqual(loopPlan.commands.map(c=>c.command),['AUDIO:NODE:LOOP:bed.wav:VOL=60']);
+assert.ok(loopPlan.warnings.some((w)=>/no duration.*plays until the show ends/.test(w)),loopPlan.warnings.join('; '));
+const timedLoopPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'audio',binding:{route:'audio-node'}}],clips:[
+  {type:'audio',name:'Bed',targetDeviceId:'audio',startMs:0,durationMs:5000,params:{file:'bed.wav',volume:60,loop:true}}
+]});
+assert.ok(timedLoopPlan.ok,timedLoopPlan.errors.join('; '));
+assert.ok(!timedLoopPlan.warnings.some((w)=>/no duration/.test(w)),timedLoopPlan.warnings.join('; '));
+
+// AUD-L13: an invalid secondary colour still falls back to #101820 (the
+// firmware default), but the author is warned instead of it happening
+// silently. A valid secondary stays silent.
+const badSecondaryPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'local',binding:{route:'p4-show-pixels',nodeId:'p4',pixelCount:100}}],clips:[
+  {type:'pixel',name:'Bad',targetDeviceId:'local',startMs:0,durationMs:100,params:{segment:0,startPixel:0,length:5,effect:'SOLID',r:255,g:0,b:0,secondary:'not-a-colour'}}
+]});
+assert.ok(badSecondaryPlan.ok,badSecondaryPlan.errors.join('; '));
+assert.ok(badSecondaryPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:COLOR2:16:24:32'));
+assert.ok(badSecondaryPlan.warnings.some((w)=>/secondary colour "not-a-colour" is not a #RGB/.test(w)),badSecondaryPlan.warnings.join('; '));
+const goodSecondaryPlan = ShowduinoDeploy.compileShdoForStage({schema:ShowduinoPackage.SCHEMA_NAME,devices:[{id:'local',binding:{route:'p4-show-pixels',nodeId:'p4',pixelCount:100}}],clips:[
+  {type:'pixel',name:'Good',targetDeviceId:'local',startMs:0,durationMs:100,params:{segment:0,startPixel:0,length:5,effect:'SOLID',r:255,g:0,b:0,secondary:'#102030'}}
+]});
+assert.ok(goodSecondaryPlan.ok,goodSecondaryPlan.errors.join('; '));
+assert.ok(goodSecondaryPlan.commands.some(c=>c.command==='PIXEL:SEGMENT:0:COLOR2:16:32:48'));
+assert.ok(!goodSecondaryPlan.warnings.some((w)=>/secondary colour/.test(w)),goodSecondaryPlan.warnings.join('; '));
+
+// AUD-L01: the deploy fingerprint matches the P4 scene fingerprint for
+// the same cues (cross-checked against the firmware host test vector:
+// two INTERNAL cues -> 4b3427b9; the changed second cue -> 89c9b946).
+const fpCues = [
+  { timeMs: 0, command: 'INTERNAL:TEST:first:start' },
+  { timeMs: 1000, command: 'INTERNAL:TEST:second:end' }
+];
+assert.strictEqual(ShowduinoDeploy.timelineFingerprint(fpCues).toString(16).padStart(8, '0'), '4b3427b9');
+assert.deepStrictEqual(ShowduinoDeploy.verifyTimelineEndReply('ACK:SHOW:TL:END:2:4b3427b9', fpCues), { ok: true, verified: 'content' });
+// Same count, different content: the fingerprint disagrees.
+assert.strictEqual(ShowduinoDeploy.verifyTimelineEndReply('ACK:SHOW:TL:END:2:89c9b946', fpCues).ok, false);
+// Count mismatch is refused even with a matching fingerprint.
+assert.strictEqual(ShowduinoDeploy.verifyTimelineEndReply('ACK:SHOW:TL:END:3:4b3427b9', fpCues).ok, false);
+// Older firmware certifies the count only: accepted, flagged as count-only.
+assert.deepStrictEqual(ShowduinoDeploy.verifyTimelineEndReply('ACK:SHOW:TL:END:2', fpCues), { ok: true, verified: 'count-only' });
+// No acknowledgement at all is refused.
+assert.strictEqual(ShowduinoDeploy.verifyTimelineEndReply('', fpCues).ok, false);

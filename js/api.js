@@ -61,7 +61,6 @@ class ShowduinoAPI {
         sd_card: true
       });
     }
-    if (path === '/audio/list') return Promise.resolve({ files: [] });
     if (path === '/devices') return Promise.resolve({ devices: [] });
     return Promise.resolve({ ok: true });
   }
@@ -91,29 +90,97 @@ class ShowduinoAPI {
     return this._request('POST', '/relay/set', { out, state });
   }
 
-  // Audio
-  async listAudioFiles() { return this._request('GET', '/audio/list'); }
-  async playAudio(file) { return this._request('POST', '/audio/play', { file }); }
-  async stopAudio() { return this._request('POST', '/audio/stop', {}); }
-  async pauseAudio() { return this._request('POST', '/audio/pause', {}); }
-  async resumeAudio() { return this._request('POST', '/audio/resume', {}); }
-  async setAudioVolume(value) { return this._request('POST', '/audio/volume', { volume: value }); }
-  async uploadAudioFile(file) {
-    const fd = new FormData();
-    fd.append('file', file);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
-    try {
-      const resp = await fetch(this._baseURL + '/audio/upload', {
-        method: 'POST', body: fd, signal: controller.signal
-      });
-      clearTimeout(timer);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      return await resp.json();
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
+  // Audio — AUD-M03: the /audio/list, /audio/play and /audio/upload routes
+  // this client used to call do not exist on any Showduino firmware: no
+  // firmware serves them (docs/STUDIO_AUDIO_INTEGRATION.md §3 A1). The S3
+  // Comms Studio (web/studio-v4-overlay/js/api.js) already talks to the
+  // routes that do exist, so this client now uses the same ones:
+  //   list: GET /api/system (proxied to the P4) + POST /api/command
+  //         AUDIO:NODE:INVENTORY:<page>, paging the Audio Node inventory;
+  //   play/stop/pause/resume/volume: POST /api/command with an
+  //         AUDIO:NODE:<verb> command (allowed by
+  //         CommsWebServerBase.h webCommandAllowed, length < 96, no '..').
+  // There is still no firmware upload route: uploadAudioFile() now says so
+  // instead of failing with a bare HTTP 404. Copy the file to the Audio
+  // Node SD card (/showduino/audio/) instead.
+  async listAudioFiles() {
+    if (this._mockMode) return { files: [], source: 'mock' };
+    const readNode = async () => {
+      const system = await this._request('GET', '/api/system');
+      if (system.p4Online === false || system.error || !system.audioNode?.online) throw new Error('Audio Node is offline');
+      if (!Number.isInteger(system.audioNode.inventoryRevision) || !Number.isInteger(system.audioNode.inventoryPageSize)) {
+        throw new Error('Update P4 firmware for Studio Audio Node inventory');
+      }
+      return system.audioNode;
+    };
+    let node = await readNode();
+    const files = [];
+    let page = 0;
+    for (;;) {
+      const revision = node.inventoryRevision;
+      await this._nodeCommand('INVENTORY:' + page);
+      const deadline = Date.now() + 6000;
+      let fresh = false;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        node = await readNode();
+        if (node.inventoryRevision !== revision && node.inventoryPage === page) { fresh = true; break; }
+      }
+      if (!fresh) throw new Error('Audio Node inventory page ' + page + ' timed out. Retry Refresh.');
+      if (!Number.isInteger(node.inventoryTotal) || node.inventoryTotal < 0 || node.inventoryTotal > 48 || node.inventoryPageSize < 1) throw new Error('Invalid Audio Node inventory response');
+      for (const name of (node.inventory || [])) {
+        if (typeof name !== 'string' || !name || name.includes('..') || /[\r\n]/.test(name)) throw new Error('Invalid Audio Node filename');
+        if (!files.includes(name)) files.push(name);
+      }
+      if ((page + 1) * node.inventoryPageSize >= node.inventoryTotal) break;
+      page++;
+      if (page >= 48) throw new Error('Audio Node inventory exceeded page limit');
     }
+    if (files.length !== node.inventoryTotal) throw new Error('Audio inventory changed or was incomplete. Retry Refresh.');
+    return { files, source: 'audio-node' };
+  }
+  async _nodeCommand(command) {
+    const result = await this._request('POST', '/api/command', {
+      cmd: 'AUDIO:NODE:' + command,
+      requestId: 'audio-browser-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+    });
+    if (!result || result.ok === false || result.error || result.p4Online === false) throw new Error(result?.replies || result?.error || 'Audio command rejected');
+    return result;
+  }
+
+  // AUD-M33: reset a pixel line's persistent global brightness to full
+  // (255). The value survives reboots and multiplies every segment, so
+  // a previous show's dimming silently carries into the next one.
+  // nodeId 'p4' (or omitted) resets the P4 show line with
+  // PIXEL:BRIGHTNESS:255; a node id resets that node with
+  // PIXEL:NODE:<id>:BRIGHTNESS:255. Both commands are allowed by the
+  // S3 /api/command allow-list (CommsWebServerBase.h webCommandAllowed)
+  // and handled by the node engine / ShowPixels. Returns the
+  // /api/command result; refresh the live pixel outputs afterwards to
+  // see the new value.
+  async resetPixelGlobalBrightness(nodeId) {
+    const id = String(nodeId || 'p4').trim();
+    const isP4 = id.toLowerCase() === 'p4';
+    if (!isP4 && !/^[A-Za-z0-9][A-Za-z0-9-]{0,11}$/.test(id)) throw new Error('Invalid pixel node id');
+    const cmd = isP4 ? 'PIXEL:BRIGHTNESS:255' : `PIXEL:NODE:${id.toUpperCase()}:BRIGHTNESS:255`;
+    const result = await this._request('POST', '/api/command', {
+      cmd,
+      requestId: 'pixel-browser-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+    });
+    if (!result || result.ok === false || result.error || result.p4Online === false) throw new Error(result?.replies || result?.error || 'Pixel brightness command rejected');
+    return result;
+  }
+  async playAudio(file) { return this._nodeCommand('PLAY:' + file); }
+  async stopAudio() { return this._nodeCommand('STOP'); }
+  async pauseAudio() { return this._nodeCommand('PAUSE'); }
+  async resumeAudio() { return this._nodeCommand('RESUME'); }
+  async setAudioVolume(value) { return this._nodeCommand('VOLUME:' + value); }
+  async uploadAudioFile(file) {
+    // AUD-M03: no firmware serves an audio upload route. Fail honestly so
+    // the operator is told where the file has to go, instead of seeing a
+    // bare "Upload failed" from a 404.
+    void file;
+    throw new Error('Showduino firmware has no audio upload route. Copy the file to the Audio Node SD card under /showduino/audio/ and use Refresh to confirm it.');
   }
 
   // WiFi

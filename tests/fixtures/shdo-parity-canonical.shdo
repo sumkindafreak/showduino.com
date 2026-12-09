@@ -55,11 +55,7 @@
         "params": {
           "file": "scream.wav",
           "volume": 100,
-          "loop": false,
-          "fadeIn": 0,
-          "fadeOut": 0,
-          "pan": 0,
-          "rate": 1
+          "loop": false
         }
       }
     }

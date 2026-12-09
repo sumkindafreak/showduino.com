@@ -1,0 +1,502 @@
+{
+  "schema": "showduino-production-v2",
+  "package": {
+    "format": "showduino-production",
+    "version": 2
+  },
+  "project": {
+    "id": "validator-base",
+    "name": "Validator base",
+    "revision": 1
+  },
+  "architecture": {
+    "version": 1,
+    "creator": "shdo-validator-fixtures",
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "operator": "esp32-s3-director",
+    "transport": "esp32-s3-comms-controller",
+    "nodeAddressing": "logical-device-id"
+  },
+  "safety": {
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "policy": "firmware-authoritative",
+    "productionCannotDisable": true,
+    "emergency": {
+      "stopTimeline": true,
+      "pixelOverride": "all-white",
+      "requiresManualClear": true,
+      "autoResume": false,
+      "productionCannotDisable": true
+    }
+  },
+  "devices": [
+    {
+      "id": "audio-1",
+      "name": "Audio Node",
+      "type": "audio-node",
+      "enabled": true,
+      "binding": {
+        "route": "audio-node",
+        "nodeId": "AUDIO-01"
+      }
+    },
+    {
+      "id": "pixel-line",
+      "name": "Pixel Line",
+      "type": "p4-pixel-line",
+      "enabled": true,
+      "binding": {
+        "route": "p4-show-pixels",
+        "nodeId": "p4",
+        "pixelStart": 0,
+        "pixelCount": 10
+      }
+    },
+    {
+      "id": "mosfet-node",
+      "name": "MOSFET Node",
+      "type": "mosfet-node",
+      "enabled": true,
+      "binding": {
+        "route": "mosfet-node",
+        "nodeId": "MOSFET-01"
+      }
+    },
+    {
+      "id": "lamp-1",
+      "name": "Lamp Node",
+      "type": "lamp-node",
+      "enabled": true,
+      "binding": {
+        "route": "lamp-node",
+        "nodeId": "LAMP-01"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-main",
+      "name": "Main",
+      "order": 0,
+      "cues": [
+        {
+          "id": "cue-main",
+          "name": "Main",
+          "trigger": "Timeline",
+          "clipIds": [
+            "clip-auto-0",
+            "clip-auto-1",
+            "clip-auto-2",
+            "clip-auto-3",
+            "clip-auto-4",
+            "clip-auto-5",
+            "clip-auto-6",
+            "clip-auto-7",
+            "clip-auto-8",
+            "clip-auto-9",
+            "clip-auto-10",
+            "clip-auto-11",
+            "clip-auto-12",
+            "clip-auto-13",
+            "clip-auto-14",
+            "clip-auto-15",
+            "clip-auto-16"
+          ]
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "clip-auto-0",
+      "name": "clip-auto-0",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-1",
+      "name": "clip-auto-1",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-2",
+      "name": "clip-auto-2",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-3",
+      "name": "clip-auto-3",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-4",
+      "name": "clip-auto-4",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-5",
+      "name": "clip-auto-5",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-6",
+      "name": "clip-auto-6",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-7",
+      "name": "clip-auto-7",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-8",
+      "name": "clip-auto-8",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-9",
+      "name": "clip-auto-9",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-10",
+      "name": "clip-auto-10",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-11",
+      "name": "clip-auto-11",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-12",
+      "name": "clip-auto-12",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-13",
+      "name": "clip-auto-13",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-14",
+      "name": "clip-auto-14",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-15",
+      "name": "clip-auto-15",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "clip-auto-16",
+      "name": "clip-auto-16",
+      "type": "pixel",
+      "startMs": 0,
+      "durationMs": 800,
+      "enabled": true,
+      "targetDeviceId": "pixel-line",
+      "action": {
+        "type": "pixel",
+        "params": {
+          "startPixel": 0,
+          "length": 4,
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "brightness": 255,
+          "effect": "SOLID",
+          "speed": 50,
+          "intensity": 80
+        }
+      }
+    }
+  ]
+}

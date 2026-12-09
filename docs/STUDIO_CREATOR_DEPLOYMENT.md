@@ -49,6 +49,8 @@ The `.shdo` payload remains JSON. Studio v4 package metadata identifies:
 - architecture: `director-comms-p4-nodes`
 - runtime authority: `esp32-p4-show-engine`
 
+The full list of fields the firmware checks before accepting a file — safety block, transport, the 48 KiB size limit, the 512-cue limit and the 63-character command limit — is in `docs/STUDIO_V4_FEATURES.md` under "`.shdo` v2". A file that fails any of them is rejected, not partially loaded.
+
 Projects also carry current architecture metadata, tracks, clips, markers, routing data and any available assets/settings. Output routing uses logical node device IDs rather than hard-coded ESP-NOW MAC addresses.
 
 Studio migrates older compatible projects into the v2 data model before writing a v2 package. Legacy clips are preserved instead of silently deleted.
@@ -64,7 +66,13 @@ Studio migrates older compatible projects into the v2 data model before writing 
 5. Persisting does **not** load or start the production. Select the intended production and **Load**, verify P4-confirmed loaded state, then use the Director **LIVE → START** when the test area is ready.
 6. Confirm actual Node outputs, stop behaviour and Emergency/recovery on isolated test loads. Save the firmware identifiers and physical test results before guest operation.
 
-Public Studio, the embedded `/studio/` snapshot and the S3 system console can be different builds. The local console's **Persist to SD** workflow writes SD; `/api/studio-timeline` is a separate temporary RAM commissioning path and does not persist a production.
+Public Studio, the embedded `/studio/` snapshot and the S3 system console can be different builds. The local console's **Persist to SD** workflow writes SD; `/api/studio-timeline` is a separate temporary RAM commissioning path and does not persist a production. To identify which Studio build an S3 is actually running, `GET /api/comms` and match its `webuiBuild` hash against `tools/embed-webui/last-build.json` — see `web/studio-v4-overlay/overlay-differences.md` ("Which Studio build is this?"). The website is canonical for authoring; the S3 snapshot is what the hardware runs.
+
+### Ambience audio (P4 StageAmbience)
+
+Audio clips can route to the P4's own ambience output (`p4-ambience`, PCM5102A) instead of the Specialist Audio Node (`audio-node`). Studio authoring and export support both routes: `studio-package.js` maps an audio clip to `p4-ambience` when its routing says so, and the P4 persist path compiles ambience clips to `AMBIENCE:*` commands (firmware `shdoCompileAudio()`; volume is authored per clip — an ambience clip with no volume emits no volume command).
+
+The split to know: **persisting** an ambience clip works; **RAM deploy** from Website Studio does not yet — `compileAudio()` in `studio-deploy.js` still requires route `audio-node` and refuses a `p4-ambience` clip. Use **Persist to SD** for shows containing ambience until the RAM-deploy gap is closed.
 
 ### Accounts, membership and indicators
 
@@ -79,8 +87,46 @@ Before deployment Studio can check the production for issues such as:
 - output cues without logical node IDs;
 - audio clips without a file reference;
 - pixel segment/group problems;
-- relay or MOSFET cues that do not request safe-OFF stop behaviour;
+- MOSFET cues that do not request safe-OFF stop behaviour (firmware refuses `safeOff:false`); legacy relay clips, which have no safe path and are refused outright — migrate them to MOSFET;
 - imported legacy/out-of-scope clip types;
 - ambiguous track names.
 
 These are project checks only. P4/node commissioning and live hardware diagnostics remain separate from browser authoring validation.
+
+### The standalone `.shdo` validator (audit §11)
+
+For a `.shdo` file that has to survive the P4's own compiler, use the
+standalone validator in `tools/shdo-validator/` instead of guessing from
+Studio's project checks. It implements rules V01–V23 against the same
+limits the firmware headers pin (see `tools/shdo-validator/limits.json`),
+and it mirrors `shdoCompile()` exactly — same JSON reader, same string
+buffers, same cue simulation. The firmware differential test
+(`tools/production-tests/shdo_validator_diff.cjs` in the firmware repo)
+checks it against the real compiler on every corpus file; a disagreement
+fails the build.
+
+```sh
+# One file, human-readable verdicts (exit 0 clean, 1 warnings-only with
+# --warnings-as-errors, 2 any error):
+node tools/shdo-validator/cli.cjs my-show.shdo
+
+# Machine-readable output for scripts and CI:
+node tools/shdo-validator/cli.cjs --json my-show.shdo
+
+# The supplied productions, with their known verdicts pinned:
+node tools/shdo-validator/cli.cjs --expect-only \
+  --expect tools/shdo-validator/corpus-expectations.json tests/fixtures/*.shdo
+```
+
+An **error** means the P4 refuses the file (the same verdict
+`shdoCompile()` gives, plus the 48 KiB persist-path size rule V01, which
+the compiler itself does not enforce). A **warning** means the file
+compiles but the show will not do what the author intended (an audio clip
+cut short by a later one, a MOSFET channel held on forever, a duration
+that does not match the cues). See `tools/shdo-validator/README.md` for
+the per-rule table and how to add a rule.
+
+Studio integration (calling the validator on Export / Deploy / Import) and
+S3-overlay vendoring are follow-ups, not part of this validator: Studio's
+existing `validateShdo()` checks still run in the browser, and the
+validator is the pre-export gate authors and CI run from the command line.

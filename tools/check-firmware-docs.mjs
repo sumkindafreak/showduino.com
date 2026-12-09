@@ -15,7 +15,10 @@ const LINKS = [
   'https://github.com/sumkindafreak/new_showduino/blob/main/docs/manual/SHOWDUINO_BUILD_AND_PARTS_REGISTER.md',
   'https://github.com/sumkindafreak/new_showduino/blob/main/docs/manual/SHOWDUINO_FIRST_SHOW_AND_DOCUMENTATION_GUIDE.md',
   'https://github.com/sumkindafreak/new_showduino/blob/main/docs/hardware-pinout.md',
-  'https://github.com/sumkindafreak/new_showduino/blob/main/docs/show-file-format.md',
+  // DOC-08: show-file-format.md is LEGACY / SUPERSEDED — kept in the
+  // firmware repo as import/migration history, not a current reference.
+  // The current SHDO v2 format doc is docs/studio/production-format.md.
+  'https://github.com/sumkindafreak/new_showduino/blob/main/docs/studio/production-format.md',
   'https://github.com/sumkindafreak/new_showduino/blob/main/docs/manual/SHOWDUINO_MANUAL_GAPS.md',
   'https://github.com/sumkindafreak/new_showduino',
   'https://github.com/sumkindafreak/showduino.com/blob/main/docs/STUDIO_CREATOR_DEPLOYMENT.md'

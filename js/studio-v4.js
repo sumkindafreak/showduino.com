@@ -71,7 +71,10 @@
 
   function ensurePixelParams(params) {
     const p = params || {};
-    p.line = clamp(p.line, 1, 32, 1);
+    // AUD-H23: one physical pixel line (P4 GPIO23). The Lab no longer offers
+    // a choice of lines; any imported line value is forced to 1, the strip
+    // its clips always landed on.
+    p.line = 1;
     p.segmentMode = p.segmentMode || 'range';
     p.segmentName = p.segmentName || 'Segment A';
     p.startPixel = clamp(p.startPixel ?? 0, 0, 100000, 0);
@@ -180,7 +183,7 @@
         <div class="pixel-lab-layout">
           <section class="v4-card pixel-lab-controls">
             <div class="v4-inspector-grid">
-              ${fieldHtml('pixel-lab-line','Pixel line',1,'number','min="1" max="32"')}
+              ${fieldHtml('pixel-lab-line','Pixel line (one physical strip)',1,'number','min="1" max="1" readonly')}
               ${fieldHtml('pixel-lab-segment-name','Segment name','Segment A','text')}
             </div>
             ${selectHtml('pixel-lab-mode','Segment mode','range',[{value:'range',label:'Range: start + length'},{value:'repeat-marker',label:'Repeat marker inside groups'}])}
@@ -202,7 +205,7 @@
             </div>
             <label class="v4-check"><input id="pixel-lab-blackout" type="checkbox"> Blackout segment when clip ends</label>
             <input id="pixel-lab-effect" type="hidden" value="lightning">
-            <div class="v4-rule" style="margin-top:.65rem;">Segments are logical authoring ranges. Different clips on the same physical line can use different effects and ranges.</div>
+            <div class="v4-rule" style="margin-top:.65rem;">There is one physical pixel line (P4 GPIO23). Segments are logical authoring ranges on that strip: different clips use different effects and start-pixel + length ranges.</div>
           </section>
 
           <section class="pixel-lab-stage">
@@ -381,7 +384,14 @@
   }
 
   function animateEffect(pixels, effect, speed) {
-    const duration = Math.max(140, 1150 - clamp(speed, 1, 1000, 120));
+    // AUD-M27: preview timing uses the firmware speed scale (1-100), not the
+    // old 1-1000 inspector range — an author setting speed 500 used to see
+    // preview timing based on 500 while the show ran at 100. Same linear
+    // interpolation as periodFromSpeed() in ShowduinoPixelEngine.cpp:
+    // speed 1 is the slowest cycle (1150 ms), speed 100 the fastest
+    // (140 ms); default 50, the deploy default everywhere else.
+    const s = clamp(speed, 1, 100, 50);
+    const duration = Math.round(1150 - ((1150 - 140) * (s - 1)) / 99);
     const stagger = animeApi.stagger || ((value) => value);
     const motion = new Set(['chase','comet','scanner','meteor','wipe','theatre','wave','ripple']);
     const organic = new Set(['flicker','fire','ember','sparkle','twinkle','uv-flicker','confetti']);

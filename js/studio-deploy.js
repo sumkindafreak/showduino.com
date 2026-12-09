@@ -150,7 +150,144 @@
     });
   }
 
+  // AUD-H09: lamp effect table, mirroring firmware protocol/showduino_lamp_node.h
+  // (SHOWDUINO_LAMP_FX_TABLE, 29 tokens). IGNITE/STRIKE and EXTINGUISH/OFF are
+  // handled before the table by shdoCompileLamp and are not in it. Aliases
+  // BURNING/STEADY -> STEADY_FLAME and UNSTABLE_FLAME -> UNSTABLE are resolved
+  // by showduino_lamp_fx_from_token().
+  const LAMP_FX_TOKENS = new Set([
+    'CARBIDE_FLAME', 'CARBIDE_FLUTTER', 'MINER_FLAME', 'GAS_LEAK', 'HEADLAMP_BEAM',
+    'OLD_FLAME', 'CAVE_EXPLORER', 'LOW_FUEL', 'CANARY_WARNING', 'FLICKER', 'GLOW',
+    'COLOR_SHIFT', 'STROBE', 'POLICE_STROBE', 'SOLID', 'FADE_IN', 'FADE_OUT',
+    'PULSE', 'BREATHE', 'CANDLE', 'FIRE', 'RANDOM_FLICKER', 'FAULT_FLICKER',
+    'STEADY_FLAME', 'LOW_FLAME', 'UNSTABLE', 'FLARE', 'DYING_FLAME'
+  ]);
+  const LAMP_FX_ALIASES = { BURNING: 'STEADY_FLAME', STEADY: 'STEADY_FLAME', UNSTABLE_FLAME: 'UNSTABLE' };
+
+  // Mirror of firmware shdoEffectToken(): uppercase, space/dash -> '_', other
+  // characters stripped, empty -> 'SOLID'.
+  function lampEffectToken(value) {
+    const token = String(value || 'SOLID').toUpperCase().replace(/[\s-]+/g, '_').replace(/[^A-Z0-9_]/g, '');
+    return token || 'SOLID';
+  }
+
+  function lampNodeIdOk(nodeId) {
+    return /^LAMP-[0-9]{1,4}$/i.test(String(nodeId || ''));
+  }
+
+  // AUD-H09: mirror of firmware shdoCompileLamp(). Emits LAMP:NODE:[<id>:]IGNITE,
+  // :EXTINGUISH or :FX:<TOKEN>:BRI=<0-100>, plus :EXTINGUISH at start+duration
+  // when a duration is set. Brightness mirrors the firmware rescale (values
+  // above 100 are rescaled from the 0-255 range) with fallback 80.
+  // SPD=/INT=/RAND= are NOT emitted: the node parses them but the .shdo
+  // compiler never emits them either (AUD-M34, firmware-side), so Studio
+  // deploy keeps parity with the .shdo path instead of inventing a third
+  // lamp dialect.
+  function compileLamp(clip, action, device, commands, errors, warnings) {
+    if (device?.binding?.route !== 'lamp-node') {
+      errors.push(`${clip.name}: target is not bound to the Lamp Node (route lamp-node).`);
+      return;
+    }
+    const nodeId = String(device.binding?.nodeId || '');
+    // Mirror the firmware fallback (AUD-L04): an invalid nodeId degrades to
+    // the bare LAMP:NODE: broadcast prefix instead of being refused. Warn so
+    // the operator knows the cue will hit every lamp, not just one.
+    const prefix = lampNodeIdOk(nodeId) ? `LAMP:NODE:${nodeId}:` : 'LAMP:NODE:';
+    if (!lampNodeIdOk(nodeId)) warnings.push(`${clip.name}: Lamp Node ID "${nodeId || '(missing)'}" is not LAMP-<1-4 digits>; cue broadcasts to all lamps.`);
+
+    const effect = lampEffectToken(action.params?.effect);
+    const start = Math.max(0, Math.round(Number(clip.startMs) || 0));
+    const durationMs = Math.max(0, Math.round(Number(clip.durationMs) || 0));
+    if (effect === 'IGNITE' || effect === 'STRIKE') {
+      addCommand(commands, errors, start, `${prefix}IGNITE`, clip.name);
+      if (durationMs > 0) addCommand(commands, errors, start + durationMs, `${prefix}EXTINGUISH`, `${clip.name} stop`);
+      return;
+    }
+    if (effect === 'EXTINGUISH' || effect === 'OFF') {
+      addCommand(commands, errors, start, `${prefix}EXTINGUISH`, clip.name);
+      return;
+    }
+    const fx = LAMP_FX_ALIASES[effect] || effect;
+    if (!LAMP_FX_TOKENS.has(fx)) {
+      errors.push(`${clip.name}: unsupported lamp effect "${action.params?.effect || ''}" (no such effect in the Lamp Node table).`);
+      return;
+    }
+    // Firmware shdoClampU32 semantics: out of range returns the fallback (80),
+    // it does not cap — so a brightness that still exceeds 100 after the
+    // 0-255 rescale becomes 80, not 100.
+    let brightness = Number(action.params?.brightness);
+    if (!Number.isFinite(brightness)) brightness = 80;
+    if (brightness > 100) brightness = Math.floor((brightness * 100 + 127) / 255);
+    brightness = (brightness >= 0 && brightness <= 100) ? Math.round(brightness) : 80;
+    addCommand(commands, errors, start, `${prefix}FX:${fx}:BRI=${brightness}`, clip.name);
+    if (durationMs > 0) addCommand(commands, errors, start + durationMs, `${prefix}EXTINGUISH`, `${clip.name} stop`);
+  }
+
+  // AUD-H21: mirror of the firmware test/log branch of shdoCompile().
+  // A log/test clip is a single INTERNAL cue carrying the clip id and the
+  // authored file (or clip name); it marks a rehearsal checkpoint and
+  // carries no scene state.
+  function compileLog(clip, action, commands, errors) {
+    const kind = String(clip.type || action.type || '').toLowerCase() === 'test' ? 'TEST' : 'LOG';
+    const file = cleanToken(action.params?.file || clip.name || '');
+    const clipId = cleanToken(clip.id || 'clip');
+    addCommand(commands, errors, clip.startMs, `INTERNAL:${kind}:${clipId}:${file}`, clip.name);
+  }
+
+  // AUD-H10 deploy half / AUD-H21: P4-ambience audio clips. Mirror the
+  // firmware compiler (showduino_shdo.h shdoCompileAudio, p4-ambience
+  // branch) exactly: a VOLUME cue + a PLAY/LOOP cue against the P4-local
+  // SD path /showduino/audio/ambience/<file>, plus a per-clip STOP tagged
+  // with the same path. There is no atomic PLAY:VOL= form for ambience —
+  // the ambience command validator requires the path to end in .wav — and
+  // no separate VOLUME is needed to survive a loss window, because the
+  // P4-local path has no ESP-NOW hop (AUD-H19). The Audio Node
+  // fileRule/status check below does NOT apply here: ambience files live
+  // on the P4 SD, not the Audio Node SD, and Studio has no P4 ambience
+  // inventory to check against — the same gap as AUD-H02, which also does
+  // not validate ambience files. A RAM deploy therefore succeeds at
+  // compile/envelope even if the file is missing from the P4 SD; the P4
+  // reports ERR:AMBIENCE at show time. Bench must confirm machine.wav /
+  // whales.wav are on the P4 SD (B-AUD-1, B-REP-5).
+  function compileAmbience(clip, action, commands, errors, emitEndStop) {
+    const AMBIENCE_BASE = '/showduino/audio/ambience/';
+    const rawFile = cleanToken(action.params?.file || action.params?.asset || action.value || '');
+    if (!rawFile) {
+      errors.push(`${clip.name}: no audio file is selected.`);
+      return;
+    }
+    if (rawFile.includes('..')) {
+      errors.push(`${clip.name}: audio path may not contain '..'.`);
+      return;
+    }
+    const path = rawFile.startsWith('/') ? rawFile : AMBIENCE_BASE + rawFile;
+    // Mirror showduinoAmbienceTimelineCommandAllowed(): path under the
+    // ambience directory, lowercase .wav, allowed chars only, full path
+    // under 96 chars. (The 63-char P4 command cap is enforced by
+    // addCommand below, exactly as shdoAddCue enforces it in firmware.)
+    const name = path.slice(AMBIENCE_BASE.length);
+    const pathOk = path.startsWith(AMBIENCE_BASE) && path.length < 96 &&
+      name.length >= 5 && name.endsWith('.wav') &&
+      /^[A-Za-z0-9_\-. ]+$/.test(name);
+    if (!pathOk) {
+      errors.push(`${clip.name}: ambience file must be a .wav under /showduino/audio/ambience/.`);
+      return;
+    }
+    const start = clip.startMs;
+    const volume = Math.round(clamp(action.params?.volume, 0, 100, 100));
+    const verb = action.params?.loop ? 'LOOP' : 'PLAY';
+    addCommand(commands, errors, start, `AMBIENCE:VOLUME:${volume}`, clip.name);
+    addCommand(commands, errors, start, `AMBIENCE:${verb}:${path}`, clip.name);
+    // AUD-H06: per-clip STOP, tagged with the same asset path the PLAY
+    // used, matching the firmware.
+    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, `AMBIENCE:STOP:${path}`, `${clip.name} stop`);
+  }
+
   function compileAudio(clip, action, device, commands, errors, warnings, emitEndStop) {
+    if (device?.binding?.route === 'p4-ambience') {
+      compileAmbience(clip, action, commands, errors, emitEndStop);
+      return;
+    }
     if (device?.binding?.route !== 'audio-node') {
       errors.push(`${clip.name}: target is not bound to the Specialist Audio Node.`);
       return;
@@ -181,9 +318,23 @@
 
     const start = clip.startMs;
     const volume = Math.round(clamp(action.params?.volume, 0, 100, 100));
-    addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
-    addCommand(commands, errors, start, `AUDIO:NODE:${action.params?.loop ? 'LOOP' : 'PLAY'}:${file}`, clip.name);
-    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
+    const verb = action.params?.loop ? 'LOOP' : 'PLAY';
+    // AUD-H19: mirror the firmware compiler (showduino_shdo.h shdoCompileAudio):
+    // one atomic PLAY/LOOP:<file>:VOL=<n> cue instead of a separate VOLUME cue
+    // followed by a bare PLAY, so a lost VOLUME can no longer leave the clip
+    // playing at the previous clip's volume. If the atomic form would exceed
+    // the 63-char P4 command cap, fall back to the VOLUME+PLAY pair, exactly
+    // as the firmware does (both cues are receipt-tracked on the P4, and a
+    // missing receipt aborts the show rather than playing at the wrong volume).
+    const atomic = `AUDIO:NODE:${verb}:${file}:VOL=${volume}`;
+    if (atomic.length <= TIMELINE_COMMAND_MAX) {
+      addCommand(commands, errors, start, atomic, clip.name);
+    } else {
+      addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
+      addCommand(commands, errors, start, `AUDIO:NODE:${verb}:${file}`, clip.name);
+    }
+    // AUD-H06: per-clip STOP, tagged with the clip's file, matching the firmware.
+    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, `AUDIO:NODE:STOP:${file}`, `${clip.name} stop`);
   }
 
   function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings, resetDuration) {
@@ -326,6 +477,13 @@
             addCommand(commands, errors, timeMs, command, clip.name);
           }, errors);
         }
+      } else if (type === 'lamp' || type === 'lighting' || type === 'fx') {
+        // AUD-H09: firmware compiles all three types through shdoCompileLamp.
+        if (!device) errors.push(`${clip.name}: no logical Lamp Node target.`);
+        else compileLamp(clip, action, device, commands, errors, warnings);
+      } else if (type === 'test' || type === 'log') {
+        // AUD-H21: log/test clips are single INTERNAL cues; they need no device.
+        compileLog(clip, action, commands, errors);
       } else if (type === 'trigger') {
         errors.push(`${clip.name}: trigger/sensor runtime is not implemented yet.`);
       } else if (type === 'relay') {
@@ -356,10 +514,35 @@
     };
   }
 
-  // W001: mirror of new_showduino protocol/showduino_web_timeline_upload_policy.h.
-  // The Communications S3 and the P4 accept only PIXEL:* and AUDIO:NODE:* cues in a
+  // W001/AUD-H13: mirror of new_showduino protocol/showduino_web_timeline_upload_policy.h.
+  // The Communications S3 and the P4 accept only the cue families below in a
   // browser timeline upload. Check every command before SHOW:TL:BEGIN is sent so a
   // refused cue can never leave the P4 with a half-uploaded RAM timeline.
+  //
+  // AUD-H13 (both halves done): Studio and the firmware policy now both
+  // accept MOSFET:NODE:, ESTOP:NODE:PIXEL:, LAMP:NODE: and
+  // INTERNAL:LOG:/INTERNAL:TEST: cues, under exactly the same integrity
+  // checks as the pixel path (SHOW:TL:C shape, uint32 time, payload
+  // <= 63 chars, no CR/LF). LAMP and INTERNAL are included because AUD-H21
+  // needs them: every supplied production carries a log clip, and all-nodes
+  // carries lamp clips, so a MOSFET/ESTOP-only widening would still leave no
+  // supplied production RAM-deployable. (An earlier revision of this comment
+  // said the firmware half was still open; it was widened in the HIGHs pass,
+  // firmware commit a8f972a, and the Studio comment was not updated.)
+  //
+  // AUD-H10 deploy half / AUD-H21: AMBIENCE: is admitted on the same
+  // terms, so the Time Machine production (whose only remaining blocker
+  // was its 5 p4-ambience clips) is RAM-deployable. The envelope is a
+  // family gate only: the P4's webCommandAllowed applies the detailed
+  // per-family validation to the nested payload (for AMBIENCE: that is
+  // showduinoAmbienceCommandAllowed, which refuses paths outside
+  // /showduino/audio/ambience/, non-.wav files, and the STATUS/FILE:
+  // operator queries in a timeline), exactly as it does for PIXEL:.
+  const UPLOAD_PAYLOAD_FAMILIES = [
+    'PIXEL:', 'AUDIO:NODE:', 'MOSFET:NODE:', 'ESTOP:NODE:PIXEL:',
+    'LAMP:NODE:', 'INTERNAL:LOG:', 'INTERNAL:TEST:', 'AMBIENCE:'
+  ];
+
   function uploadEnvelopeAllowed(command) {
     const cmd = String(command || '');
     if (cmd === 'SHOW:TL:BEGIN' || cmd === 'SHOW:TL:END') return true;
@@ -367,7 +550,7 @@
     if (!match || Number(match[1]) > 0xFFFFFFFF) return false;
     const payload = match[2];
     if (payload.length > TIMELINE_COMMAND_MAX || /[\r\n]/.test(payload)) return false;
-    return payload.startsWith('PIXEL:') || payload.startsWith('AUDIO:NODE:');
+    return UPLOAD_PAYLOAD_FAMILIES.some((family) => payload.startsWith(family));
   }
 
   function uploadPolicyErrors(plan) {
@@ -377,7 +560,7 @@
       const payload = command.replace(/^SHOW:TL:C:\d+:/, '');
       return payload.split(':').slice(0, 2).join(':');
     })));
-    return [`The current Showduino firmware does not accept ${families.join(', ')} cues in a Studio upload (only PIXEL and AUDIO:NODE). Export the .shdo instead; nothing was sent.`];
+    return [`The current Showduino firmware does not accept ${families.join(', ')} cues in a Studio upload (only PIXEL, AUDIO:NODE, MOSFET:NODE, ESTOP:NODE:PIXEL, LAMP:NODE, AMBIENCE and INTERNAL:LOG/TEST). Export the .shdo instead; nothing was sent.`];
   }
 
   async function postTimelineCommand(baseUrl, cmd) {

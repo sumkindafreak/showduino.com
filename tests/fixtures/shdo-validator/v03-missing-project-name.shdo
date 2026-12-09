@@ -1,0 +1,110 @@
+{
+  "schema": "showduino-production-v2",
+  "package": {
+    "format": "showduino-production",
+    "version": 2
+  },
+  "project": {
+    "id": "validator-base",
+    "revision": 1
+  },
+  "architecture": {
+    "version": 1,
+    "creator": "shdo-validator-fixtures",
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "operator": "esp32-s3-director",
+    "transport": "esp32-s3-comms-controller",
+    "nodeAddressing": "logical-device-id"
+  },
+  "safety": {
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "policy": "firmware-authoritative",
+    "productionCannotDisable": true,
+    "emergency": {
+      "stopTimeline": true,
+      "pixelOverride": "all-white",
+      "requiresManualClear": true,
+      "autoResume": false,
+      "productionCannotDisable": true
+    }
+  },
+  "devices": [
+    {
+      "id": "audio-1",
+      "name": "Audio Node",
+      "type": "audio-node",
+      "enabled": true,
+      "binding": {
+        "route": "audio-node",
+        "nodeId": "AUDIO-01"
+      }
+    },
+    {
+      "id": "pixel-line",
+      "name": "Pixel Line",
+      "type": "p4-pixel-line",
+      "enabled": true,
+      "binding": {
+        "route": "p4-show-pixels",
+        "nodeId": "p4",
+        "pixelStart": 0,
+        "pixelCount": 10
+      }
+    },
+    {
+      "id": "mosfet-node",
+      "name": "MOSFET Node",
+      "type": "mosfet-node",
+      "enabled": true,
+      "binding": {
+        "route": "mosfet-node",
+        "nodeId": "MOSFET-01"
+      }
+    },
+    {
+      "id": "lamp-1",
+      "name": "Lamp Node",
+      "type": "lamp-node",
+      "enabled": true,
+      "binding": {
+        "route": "lamp-node",
+        "nodeId": "LAMP-01"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-main",
+      "name": "Main",
+      "order": 0,
+      "cues": [
+        {
+          "id": "cue-main",
+          "name": "Main",
+          "trigger": "Timeline",
+          "clipIds": [
+            "clip-audio"
+          ]
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "clip-audio",
+      "name": "Beep",
+      "type": "audio",
+      "startMs": 0,
+      "durationMs": 1000,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    }
+  ]
+}

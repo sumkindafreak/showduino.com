@@ -84,3 +84,41 @@ Before deployment Studio can check the production for issues such as:
 - ambiguous track names.
 
 These are project checks only. P4/node commissioning and live hardware diagnostics remain separate from browser authoring validation.
+
+### The standalone `.shdo` validator (audit §11)
+
+For a `.shdo` file that has to survive the P4's own compiler, use the
+standalone validator in `tools/shdo-validator/` instead of guessing from
+Studio's project checks. It implements rules V01–V23 against the same
+limits the firmware headers pin (see `tools/shdo-validator/limits.json`),
+and it mirrors `shdoCompile()` exactly — same JSON reader, same string
+buffers, same cue simulation. The firmware differential test
+(`tools/production-tests/shdo_validator_diff.cjs` in the firmware repo)
+checks it against the real compiler on every corpus file; a disagreement
+fails the build.
+
+```sh
+# One file, human-readable verdicts (exit 0 clean, 1 warnings-only with
+# --warnings-as-errors, 2 any error):
+node tools/shdo-validator/cli.cjs my-show.shdo
+
+# Machine-readable output for scripts and CI:
+node tools/shdo-validator/cli.cjs --json my-show.shdo
+
+# The supplied productions, with their known verdicts pinned:
+node tools/shdo-validator/cli.cjs --expect-only \
+  --expect tools/shdo-validator/corpus-expectations.json tests/fixtures/*.shdo
+```
+
+An **error** means the P4 refuses the file (the same verdict
+`shdoCompile()` gives, plus the 48 KiB persist-path size rule V01, which
+the compiler itself does not enforce). A **warning** means the file
+compiles but the show will not do what the author intended (an audio clip
+cut short by a later one, a MOSFET channel held on forever, a duration
+that does not match the cues). See `tools/shdo-validator/README.md` for
+the per-rule table and how to add a rule.
+
+Studio integration (calling the validator on Export / Deploy / Import) and
+S3-overlay vendoring are follow-ups, not part of this validator: Studio's
+existing `validateShdo()` checks still run in the browser, and the
+validator is the pre-export gate authors and CI run from the command line.

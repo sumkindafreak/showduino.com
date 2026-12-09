@@ -1,0 +1,8815 @@
+{
+  "schema": "showduino-production-v2",
+  "package": {
+    "format": "showduino-production",
+    "version": 2
+  },
+  "project": {
+    "id": "validator-base",
+    "name": "Validator base",
+    "revision": 1
+  },
+  "architecture": {
+    "version": 1,
+    "creator": "shdo-validator-fixtures",
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "operator": "esp32-s3-director",
+    "transport": "esp32-s3-comms-controller",
+    "nodeAddressing": "logical-device-id"
+  },
+  "safety": {
+    "runtimeAuthority": "esp32-p4-show-engine",
+    "policy": "firmware-authoritative",
+    "productionCannotDisable": true,
+    "emergency": {
+      "stopTimeline": true,
+      "pixelOverride": "all-white",
+      "requiresManualClear": true,
+      "autoResume": false,
+      "productionCannotDisable": true
+    }
+  },
+  "devices": [
+    {
+      "id": "audio-1",
+      "name": "Audio Node",
+      "type": "audio-node",
+      "enabled": true,
+      "binding": {
+        "route": "audio-node",
+        "nodeId": "AUDIO-01"
+      }
+    },
+    {
+      "id": "pixel-line",
+      "name": "Pixel Line",
+      "type": "p4-pixel-line",
+      "enabled": true,
+      "binding": {
+        "route": "p4-show-pixels",
+        "nodeId": "p4",
+        "pixelStart": 0,
+        "pixelCount": 10
+      }
+    },
+    {
+      "id": "mosfet-node",
+      "name": "MOSFET Node",
+      "type": "mosfet-node",
+      "enabled": true,
+      "binding": {
+        "route": "mosfet-node",
+        "nodeId": "MOSFET-01"
+      }
+    },
+    {
+      "id": "lamp-1",
+      "name": "Lamp Node",
+      "type": "lamp-node",
+      "enabled": true,
+      "binding": {
+        "route": "lamp-node",
+        "nodeId": "LAMP-01"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-main",
+      "name": "Main",
+      "order": 0,
+      "cues": [
+        {
+          "id": "cue-main",
+          "name": "Main",
+          "trigger": "Timeline",
+          "clipIds": [
+            "clip-0",
+            "clip-1",
+            "clip-2",
+            "clip-3",
+            "clip-4",
+            "clip-5",
+            "clip-6",
+            "clip-7",
+            "clip-8",
+            "clip-9",
+            "clip-10",
+            "clip-11",
+            "clip-12",
+            "clip-13",
+            "clip-14",
+            "clip-15",
+            "clip-16",
+            "clip-17",
+            "clip-18",
+            "clip-19",
+            "clip-20",
+            "clip-21",
+            "clip-22",
+            "clip-23",
+            "clip-24",
+            "clip-25",
+            "clip-26",
+            "clip-27",
+            "clip-28",
+            "clip-29",
+            "clip-30",
+            "clip-31",
+            "clip-32",
+            "clip-33",
+            "clip-34",
+            "clip-35",
+            "clip-36",
+            "clip-37",
+            "clip-38",
+            "clip-39",
+            "clip-40",
+            "clip-41",
+            "clip-42",
+            "clip-43",
+            "clip-44",
+            "clip-45",
+            "clip-46",
+            "clip-47",
+            "clip-48",
+            "clip-49",
+            "clip-50",
+            "clip-51",
+            "clip-52",
+            "clip-53",
+            "clip-54",
+            "clip-55",
+            "clip-56",
+            "clip-57",
+            "clip-58",
+            "clip-59",
+            "clip-60",
+            "clip-61",
+            "clip-62",
+            "clip-63",
+            "clip-64",
+            "clip-65",
+            "clip-66",
+            "clip-67",
+            "clip-68",
+            "clip-69",
+            "clip-70",
+            "clip-71",
+            "clip-72",
+            "clip-73",
+            "clip-74",
+            "clip-75",
+            "clip-76",
+            "clip-77",
+            "clip-78",
+            "clip-79",
+            "clip-80",
+            "clip-81",
+            "clip-82",
+            "clip-83",
+            "clip-84",
+            "clip-85",
+            "clip-86",
+            "clip-87",
+            "clip-88",
+            "clip-89",
+            "clip-90",
+            "clip-91",
+            "clip-92",
+            "clip-93",
+            "clip-94",
+            "clip-95",
+            "clip-96",
+            "clip-97",
+            "clip-98",
+            "clip-99",
+            "clip-100",
+            "clip-101",
+            "clip-102",
+            "clip-103",
+            "clip-104",
+            "clip-105",
+            "clip-106",
+            "clip-107",
+            "clip-108",
+            "clip-109",
+            "clip-110",
+            "clip-111",
+            "clip-112",
+            "clip-113",
+            "clip-114",
+            "clip-115",
+            "clip-116",
+            "clip-117",
+            "clip-118",
+            "clip-119",
+            "clip-120",
+            "clip-121",
+            "clip-122",
+            "clip-123",
+            "clip-124",
+            "clip-125",
+            "clip-126",
+            "clip-127",
+            "clip-128",
+            "clip-129",
+            "clip-130",
+            "clip-131",
+            "clip-132",
+            "clip-133",
+            "clip-134",
+            "clip-135",
+            "clip-136",
+            "clip-137",
+            "clip-138",
+            "clip-139",
+            "clip-140",
+            "clip-141",
+            "clip-142",
+            "clip-143",
+            "clip-144",
+            "clip-145",
+            "clip-146",
+            "clip-147",
+            "clip-148",
+            "clip-149",
+            "clip-150",
+            "clip-151",
+            "clip-152",
+            "clip-153",
+            "clip-154",
+            "clip-155",
+            "clip-156",
+            "clip-157",
+            "clip-158",
+            "clip-159",
+            "clip-160",
+            "clip-161",
+            "clip-162",
+            "clip-163",
+            "clip-164",
+            "clip-165",
+            "clip-166",
+            "clip-167",
+            "clip-168",
+            "clip-169",
+            "clip-170",
+            "clip-171",
+            "clip-172",
+            "clip-173",
+            "clip-174",
+            "clip-175",
+            "clip-176",
+            "clip-177",
+            "clip-178",
+            "clip-179",
+            "clip-180",
+            "clip-181",
+            "clip-182",
+            "clip-183",
+            "clip-184",
+            "clip-185",
+            "clip-186",
+            "clip-187",
+            "clip-188",
+            "clip-189",
+            "clip-190",
+            "clip-191",
+            "clip-192",
+            "clip-193",
+            "clip-194",
+            "clip-195",
+            "clip-196",
+            "clip-197",
+            "clip-198",
+            "clip-199",
+            "clip-200",
+            "clip-201",
+            "clip-202",
+            "clip-203",
+            "clip-204",
+            "clip-205",
+            "clip-206",
+            "clip-207",
+            "clip-208",
+            "clip-209",
+            "clip-210",
+            "clip-211",
+            "clip-212",
+            "clip-213",
+            "clip-214",
+            "clip-215",
+            "clip-216",
+            "clip-217",
+            "clip-218",
+            "clip-219",
+            "clip-220",
+            "clip-221",
+            "clip-222",
+            "clip-223",
+            "clip-224",
+            "clip-225",
+            "clip-226",
+            "clip-227",
+            "clip-228",
+            "clip-229",
+            "clip-230",
+            "clip-231",
+            "clip-232",
+            "clip-233",
+            "clip-234",
+            "clip-235",
+            "clip-236",
+            "clip-237",
+            "clip-238",
+            "clip-239",
+            "clip-240",
+            "clip-241",
+            "clip-242",
+            "clip-243",
+            "clip-244",
+            "clip-245",
+            "clip-246",
+            "clip-247",
+            "clip-248",
+            "clip-249",
+            "clip-250",
+            "clip-251",
+            "clip-252",
+            "clip-253",
+            "clip-254",
+            "clip-255",
+            "clip-256",
+            "clip-257",
+            "clip-258",
+            "clip-259",
+            "clip-260",
+            "clip-261",
+            "clip-262",
+            "clip-263",
+            "clip-264",
+            "clip-265",
+            "clip-266",
+            "clip-267",
+            "clip-268",
+            "clip-269",
+            "clip-270",
+            "clip-271",
+            "clip-272",
+            "clip-273",
+            "clip-274",
+            "clip-275",
+            "clip-276",
+            "clip-277",
+            "clip-278",
+            "clip-279",
+            "clip-280",
+            "clip-281",
+            "clip-282",
+            "clip-283",
+            "clip-284",
+            "clip-285",
+            "clip-286",
+            "clip-287",
+            "clip-288",
+            "clip-289",
+            "clip-290",
+            "clip-291",
+            "clip-292",
+            "clip-293",
+            "clip-294",
+            "clip-295",
+            "clip-296",
+            "clip-297",
+            "clip-298",
+            "clip-299",
+            "clip-300",
+            "clip-301",
+            "clip-302",
+            "clip-303",
+            "clip-304",
+            "clip-305",
+            "clip-306",
+            "clip-307",
+            "clip-308",
+            "clip-309",
+            "clip-310",
+            "clip-311",
+            "clip-312",
+            "clip-313",
+            "clip-314",
+            "clip-315",
+            "clip-316",
+            "clip-317",
+            "clip-318",
+            "clip-319",
+            "clip-320",
+            "clip-321",
+            "clip-322",
+            "clip-323",
+            "clip-324",
+            "clip-325",
+            "clip-326",
+            "clip-327",
+            "clip-328",
+            "clip-329",
+            "clip-330",
+            "clip-331",
+            "clip-332",
+            "clip-333",
+            "clip-334",
+            "clip-335",
+            "clip-336",
+            "clip-337",
+            "clip-338",
+            "clip-339",
+            "clip-340",
+            "clip-341",
+            "clip-342",
+            "clip-343",
+            "clip-344",
+            "clip-345",
+            "clip-346",
+            "clip-347",
+            "clip-348",
+            "clip-349",
+            "clip-350",
+            "clip-351",
+            "clip-352",
+            "clip-353",
+            "clip-354",
+            "clip-355",
+            "clip-356",
+            "clip-357",
+            "clip-358",
+            "clip-359",
+            "clip-360",
+            "clip-361",
+            "clip-362",
+            "clip-363",
+            "clip-364",
+            "clip-365",
+            "clip-366",
+            "clip-367",
+            "clip-368",
+            "clip-369",
+            "clip-370",
+            "clip-371",
+            "clip-372",
+            "clip-373",
+            "clip-374",
+            "clip-375",
+            "clip-376",
+            "clip-377",
+            "clip-378",
+            "clip-379",
+            "clip-380",
+            "clip-381",
+            "clip-382",
+            "clip-383",
+            "clip-384",
+            "clip-385",
+            "clip-386",
+            "clip-387",
+            "clip-388",
+            "clip-389",
+            "clip-390",
+            "clip-391",
+            "clip-392",
+            "clip-393",
+            "clip-394",
+            "clip-395",
+            "clip-396",
+            "clip-397",
+            "clip-398",
+            "clip-399",
+            "clip-400",
+            "clip-401",
+            "clip-402",
+            "clip-403",
+            "clip-404",
+            "clip-405",
+            "clip-406",
+            "clip-407",
+            "clip-408",
+            "clip-409",
+            "clip-410",
+            "clip-411",
+            "clip-412",
+            "clip-413",
+            "clip-414",
+            "clip-415",
+            "clip-416",
+            "clip-417",
+            "clip-418",
+            "clip-419",
+            "clip-420",
+            "clip-421",
+            "clip-422",
+            "clip-423",
+            "clip-424",
+            "clip-425",
+            "clip-426",
+            "clip-427",
+            "clip-428",
+            "clip-429",
+            "clip-430",
+            "clip-431",
+            "clip-432",
+            "clip-433",
+            "clip-434",
+            "clip-435",
+            "clip-436",
+            "clip-437",
+            "clip-438",
+            "clip-439",
+            "clip-440",
+            "clip-441",
+            "clip-442",
+            "clip-443",
+            "clip-444",
+            "clip-445",
+            "clip-446",
+            "clip-447",
+            "clip-448",
+            "clip-449",
+            "clip-450",
+            "clip-451",
+            "clip-452",
+            "clip-453",
+            "clip-454",
+            "clip-455",
+            "clip-456",
+            "clip-457",
+            "clip-458",
+            "clip-459",
+            "clip-460",
+            "clip-461",
+            "clip-462",
+            "clip-463",
+            "clip-464",
+            "clip-465",
+            "clip-466",
+            "clip-467",
+            "clip-468",
+            "clip-469",
+            "clip-470",
+            "clip-471",
+            "clip-472",
+            "clip-473",
+            "clip-474",
+            "clip-475",
+            "clip-476",
+            "clip-477",
+            "clip-478",
+            "clip-479",
+            "clip-480",
+            "clip-481",
+            "clip-482",
+            "clip-483",
+            "clip-484",
+            "clip-485",
+            "clip-486",
+            "clip-487",
+            "clip-488",
+            "clip-489",
+            "clip-490",
+            "clip-491",
+            "clip-492",
+            "clip-493",
+            "clip-494",
+            "clip-495",
+            "clip-496",
+            "clip-497",
+            "clip-498",
+            "clip-499",
+            "clip-500",
+            "clip-501",
+            "clip-502",
+            "clip-503",
+            "clip-504",
+            "clip-505",
+            "clip-506",
+            "clip-507",
+            "clip-508",
+            "clip-509",
+            "clip-510",
+            "clip-511",
+            "clip-512"
+          ]
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "clip-0",
+      "name": "clip-0",
+      "type": "audio",
+      "startMs": 0,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-1",
+      "name": "clip-1",
+      "type": "audio",
+      "startMs": 100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-2",
+      "name": "clip-2",
+      "type": "audio",
+      "startMs": 200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-3",
+      "name": "clip-3",
+      "type": "audio",
+      "startMs": 300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-4",
+      "name": "clip-4",
+      "type": "audio",
+      "startMs": 400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-5",
+      "name": "clip-5",
+      "type": "audio",
+      "startMs": 500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-6",
+      "name": "clip-6",
+      "type": "audio",
+      "startMs": 600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-7",
+      "name": "clip-7",
+      "type": "audio",
+      "startMs": 700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-8",
+      "name": "clip-8",
+      "type": "audio",
+      "startMs": 800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-9",
+      "name": "clip-9",
+      "type": "audio",
+      "startMs": 900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-10",
+      "name": "clip-10",
+      "type": "audio",
+      "startMs": 1000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-11",
+      "name": "clip-11",
+      "type": "audio",
+      "startMs": 1100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-12",
+      "name": "clip-12",
+      "type": "audio",
+      "startMs": 1200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-13",
+      "name": "clip-13",
+      "type": "audio",
+      "startMs": 1300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-14",
+      "name": "clip-14",
+      "type": "audio",
+      "startMs": 1400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-15",
+      "name": "clip-15",
+      "type": "audio",
+      "startMs": 1500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-16",
+      "name": "clip-16",
+      "type": "audio",
+      "startMs": 1600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-17",
+      "name": "clip-17",
+      "type": "audio",
+      "startMs": 1700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-18",
+      "name": "clip-18",
+      "type": "audio",
+      "startMs": 1800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-19",
+      "name": "clip-19",
+      "type": "audio",
+      "startMs": 1900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-20",
+      "name": "clip-20",
+      "type": "audio",
+      "startMs": 2000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-21",
+      "name": "clip-21",
+      "type": "audio",
+      "startMs": 2100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-22",
+      "name": "clip-22",
+      "type": "audio",
+      "startMs": 2200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-23",
+      "name": "clip-23",
+      "type": "audio",
+      "startMs": 2300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-24",
+      "name": "clip-24",
+      "type": "audio",
+      "startMs": 2400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-25",
+      "name": "clip-25",
+      "type": "audio",
+      "startMs": 2500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-26",
+      "name": "clip-26",
+      "type": "audio",
+      "startMs": 2600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-27",
+      "name": "clip-27",
+      "type": "audio",
+      "startMs": 2700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-28",
+      "name": "clip-28",
+      "type": "audio",
+      "startMs": 2800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-29",
+      "name": "clip-29",
+      "type": "audio",
+      "startMs": 2900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-30",
+      "name": "clip-30",
+      "type": "audio",
+      "startMs": 3000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-31",
+      "name": "clip-31",
+      "type": "audio",
+      "startMs": 3100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-32",
+      "name": "clip-32",
+      "type": "audio",
+      "startMs": 3200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-33",
+      "name": "clip-33",
+      "type": "audio",
+      "startMs": 3300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-34",
+      "name": "clip-34",
+      "type": "audio",
+      "startMs": 3400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-35",
+      "name": "clip-35",
+      "type": "audio",
+      "startMs": 3500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-36",
+      "name": "clip-36",
+      "type": "audio",
+      "startMs": 3600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-37",
+      "name": "clip-37",
+      "type": "audio",
+      "startMs": 3700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-38",
+      "name": "clip-38",
+      "type": "audio",
+      "startMs": 3800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-39",
+      "name": "clip-39",
+      "type": "audio",
+      "startMs": 3900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-40",
+      "name": "clip-40",
+      "type": "audio",
+      "startMs": 4000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-41",
+      "name": "clip-41",
+      "type": "audio",
+      "startMs": 4100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-42",
+      "name": "clip-42",
+      "type": "audio",
+      "startMs": 4200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-43",
+      "name": "clip-43",
+      "type": "audio",
+      "startMs": 4300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-44",
+      "name": "clip-44",
+      "type": "audio",
+      "startMs": 4400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-45",
+      "name": "clip-45",
+      "type": "audio",
+      "startMs": 4500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-46",
+      "name": "clip-46",
+      "type": "audio",
+      "startMs": 4600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-47",
+      "name": "clip-47",
+      "type": "audio",
+      "startMs": 4700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-48",
+      "name": "clip-48",
+      "type": "audio",
+      "startMs": 4800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-49",
+      "name": "clip-49",
+      "type": "audio",
+      "startMs": 4900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-50",
+      "name": "clip-50",
+      "type": "audio",
+      "startMs": 5000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-51",
+      "name": "clip-51",
+      "type": "audio",
+      "startMs": 5100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-52",
+      "name": "clip-52",
+      "type": "audio",
+      "startMs": 5200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-53",
+      "name": "clip-53",
+      "type": "audio",
+      "startMs": 5300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-54",
+      "name": "clip-54",
+      "type": "audio",
+      "startMs": 5400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-55",
+      "name": "clip-55",
+      "type": "audio",
+      "startMs": 5500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-56",
+      "name": "clip-56",
+      "type": "audio",
+      "startMs": 5600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-57",
+      "name": "clip-57",
+      "type": "audio",
+      "startMs": 5700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-58",
+      "name": "clip-58",
+      "type": "audio",
+      "startMs": 5800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-59",
+      "name": "clip-59",
+      "type": "audio",
+      "startMs": 5900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-60",
+      "name": "clip-60",
+      "type": "audio",
+      "startMs": 6000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-61",
+      "name": "clip-61",
+      "type": "audio",
+      "startMs": 6100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-62",
+      "name": "clip-62",
+      "type": "audio",
+      "startMs": 6200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-63",
+      "name": "clip-63",
+      "type": "audio",
+      "startMs": 6300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-64",
+      "name": "clip-64",
+      "type": "audio",
+      "startMs": 6400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-65",
+      "name": "clip-65",
+      "type": "audio",
+      "startMs": 6500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-66",
+      "name": "clip-66",
+      "type": "audio",
+      "startMs": 6600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-67",
+      "name": "clip-67",
+      "type": "audio",
+      "startMs": 6700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-68",
+      "name": "clip-68",
+      "type": "audio",
+      "startMs": 6800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-69",
+      "name": "clip-69",
+      "type": "audio",
+      "startMs": 6900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-70",
+      "name": "clip-70",
+      "type": "audio",
+      "startMs": 7000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-71",
+      "name": "clip-71",
+      "type": "audio",
+      "startMs": 7100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-72",
+      "name": "clip-72",
+      "type": "audio",
+      "startMs": 7200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-73",
+      "name": "clip-73",
+      "type": "audio",
+      "startMs": 7300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-74",
+      "name": "clip-74",
+      "type": "audio",
+      "startMs": 7400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-75",
+      "name": "clip-75",
+      "type": "audio",
+      "startMs": 7500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-76",
+      "name": "clip-76",
+      "type": "audio",
+      "startMs": 7600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-77",
+      "name": "clip-77",
+      "type": "audio",
+      "startMs": 7700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-78",
+      "name": "clip-78",
+      "type": "audio",
+      "startMs": 7800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-79",
+      "name": "clip-79",
+      "type": "audio",
+      "startMs": 7900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-80",
+      "name": "clip-80",
+      "type": "audio",
+      "startMs": 8000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-81",
+      "name": "clip-81",
+      "type": "audio",
+      "startMs": 8100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-82",
+      "name": "clip-82",
+      "type": "audio",
+      "startMs": 8200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-83",
+      "name": "clip-83",
+      "type": "audio",
+      "startMs": 8300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-84",
+      "name": "clip-84",
+      "type": "audio",
+      "startMs": 8400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-85",
+      "name": "clip-85",
+      "type": "audio",
+      "startMs": 8500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-86",
+      "name": "clip-86",
+      "type": "audio",
+      "startMs": 8600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-87",
+      "name": "clip-87",
+      "type": "audio",
+      "startMs": 8700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-88",
+      "name": "clip-88",
+      "type": "audio",
+      "startMs": 8800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-89",
+      "name": "clip-89",
+      "type": "audio",
+      "startMs": 8900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-90",
+      "name": "clip-90",
+      "type": "audio",
+      "startMs": 9000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-91",
+      "name": "clip-91",
+      "type": "audio",
+      "startMs": 9100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-92",
+      "name": "clip-92",
+      "type": "audio",
+      "startMs": 9200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-93",
+      "name": "clip-93",
+      "type": "audio",
+      "startMs": 9300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-94",
+      "name": "clip-94",
+      "type": "audio",
+      "startMs": 9400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-95",
+      "name": "clip-95",
+      "type": "audio",
+      "startMs": 9500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-96",
+      "name": "clip-96",
+      "type": "audio",
+      "startMs": 9600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-97",
+      "name": "clip-97",
+      "type": "audio",
+      "startMs": 9700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-98",
+      "name": "clip-98",
+      "type": "audio",
+      "startMs": 9800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-99",
+      "name": "clip-99",
+      "type": "audio",
+      "startMs": 9900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-100",
+      "name": "clip-100",
+      "type": "audio",
+      "startMs": 10000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-101",
+      "name": "clip-101",
+      "type": "audio",
+      "startMs": 10100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-102",
+      "name": "clip-102",
+      "type": "audio",
+      "startMs": 10200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-103",
+      "name": "clip-103",
+      "type": "audio",
+      "startMs": 10300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-104",
+      "name": "clip-104",
+      "type": "audio",
+      "startMs": 10400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-105",
+      "name": "clip-105",
+      "type": "audio",
+      "startMs": 10500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-106",
+      "name": "clip-106",
+      "type": "audio",
+      "startMs": 10600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-107",
+      "name": "clip-107",
+      "type": "audio",
+      "startMs": 10700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-108",
+      "name": "clip-108",
+      "type": "audio",
+      "startMs": 10800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-109",
+      "name": "clip-109",
+      "type": "audio",
+      "startMs": 10900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-110",
+      "name": "clip-110",
+      "type": "audio",
+      "startMs": 11000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-111",
+      "name": "clip-111",
+      "type": "audio",
+      "startMs": 11100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-112",
+      "name": "clip-112",
+      "type": "audio",
+      "startMs": 11200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-113",
+      "name": "clip-113",
+      "type": "audio",
+      "startMs": 11300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-114",
+      "name": "clip-114",
+      "type": "audio",
+      "startMs": 11400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-115",
+      "name": "clip-115",
+      "type": "audio",
+      "startMs": 11500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-116",
+      "name": "clip-116",
+      "type": "audio",
+      "startMs": 11600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-117",
+      "name": "clip-117",
+      "type": "audio",
+      "startMs": 11700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-118",
+      "name": "clip-118",
+      "type": "audio",
+      "startMs": 11800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-119",
+      "name": "clip-119",
+      "type": "audio",
+      "startMs": 11900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-120",
+      "name": "clip-120",
+      "type": "audio",
+      "startMs": 12000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-121",
+      "name": "clip-121",
+      "type": "audio",
+      "startMs": 12100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-122",
+      "name": "clip-122",
+      "type": "audio",
+      "startMs": 12200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-123",
+      "name": "clip-123",
+      "type": "audio",
+      "startMs": 12300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-124",
+      "name": "clip-124",
+      "type": "audio",
+      "startMs": 12400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-125",
+      "name": "clip-125",
+      "type": "audio",
+      "startMs": 12500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-126",
+      "name": "clip-126",
+      "type": "audio",
+      "startMs": 12600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-127",
+      "name": "clip-127",
+      "type": "audio",
+      "startMs": 12700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-128",
+      "name": "clip-128",
+      "type": "audio",
+      "startMs": 12800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-129",
+      "name": "clip-129",
+      "type": "audio",
+      "startMs": 12900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-130",
+      "name": "clip-130",
+      "type": "audio",
+      "startMs": 13000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-131",
+      "name": "clip-131",
+      "type": "audio",
+      "startMs": 13100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-132",
+      "name": "clip-132",
+      "type": "audio",
+      "startMs": 13200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-133",
+      "name": "clip-133",
+      "type": "audio",
+      "startMs": 13300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-134",
+      "name": "clip-134",
+      "type": "audio",
+      "startMs": 13400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-135",
+      "name": "clip-135",
+      "type": "audio",
+      "startMs": 13500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-136",
+      "name": "clip-136",
+      "type": "audio",
+      "startMs": 13600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-137",
+      "name": "clip-137",
+      "type": "audio",
+      "startMs": 13700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-138",
+      "name": "clip-138",
+      "type": "audio",
+      "startMs": 13800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-139",
+      "name": "clip-139",
+      "type": "audio",
+      "startMs": 13900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-140",
+      "name": "clip-140",
+      "type": "audio",
+      "startMs": 14000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-141",
+      "name": "clip-141",
+      "type": "audio",
+      "startMs": 14100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-142",
+      "name": "clip-142",
+      "type": "audio",
+      "startMs": 14200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-143",
+      "name": "clip-143",
+      "type": "audio",
+      "startMs": 14300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-144",
+      "name": "clip-144",
+      "type": "audio",
+      "startMs": 14400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-145",
+      "name": "clip-145",
+      "type": "audio",
+      "startMs": 14500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-146",
+      "name": "clip-146",
+      "type": "audio",
+      "startMs": 14600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-147",
+      "name": "clip-147",
+      "type": "audio",
+      "startMs": 14700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-148",
+      "name": "clip-148",
+      "type": "audio",
+      "startMs": 14800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-149",
+      "name": "clip-149",
+      "type": "audio",
+      "startMs": 14900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-150",
+      "name": "clip-150",
+      "type": "audio",
+      "startMs": 15000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-151",
+      "name": "clip-151",
+      "type": "audio",
+      "startMs": 15100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-152",
+      "name": "clip-152",
+      "type": "audio",
+      "startMs": 15200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-153",
+      "name": "clip-153",
+      "type": "audio",
+      "startMs": 15300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-154",
+      "name": "clip-154",
+      "type": "audio",
+      "startMs": 15400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-155",
+      "name": "clip-155",
+      "type": "audio",
+      "startMs": 15500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-156",
+      "name": "clip-156",
+      "type": "audio",
+      "startMs": 15600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-157",
+      "name": "clip-157",
+      "type": "audio",
+      "startMs": 15700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-158",
+      "name": "clip-158",
+      "type": "audio",
+      "startMs": 15800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-159",
+      "name": "clip-159",
+      "type": "audio",
+      "startMs": 15900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-160",
+      "name": "clip-160",
+      "type": "audio",
+      "startMs": 16000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-161",
+      "name": "clip-161",
+      "type": "audio",
+      "startMs": 16100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-162",
+      "name": "clip-162",
+      "type": "audio",
+      "startMs": 16200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-163",
+      "name": "clip-163",
+      "type": "audio",
+      "startMs": 16300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-164",
+      "name": "clip-164",
+      "type": "audio",
+      "startMs": 16400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-165",
+      "name": "clip-165",
+      "type": "audio",
+      "startMs": 16500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-166",
+      "name": "clip-166",
+      "type": "audio",
+      "startMs": 16600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-167",
+      "name": "clip-167",
+      "type": "audio",
+      "startMs": 16700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-168",
+      "name": "clip-168",
+      "type": "audio",
+      "startMs": 16800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-169",
+      "name": "clip-169",
+      "type": "audio",
+      "startMs": 16900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-170",
+      "name": "clip-170",
+      "type": "audio",
+      "startMs": 17000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-171",
+      "name": "clip-171",
+      "type": "audio",
+      "startMs": 17100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-172",
+      "name": "clip-172",
+      "type": "audio",
+      "startMs": 17200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-173",
+      "name": "clip-173",
+      "type": "audio",
+      "startMs": 17300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-174",
+      "name": "clip-174",
+      "type": "audio",
+      "startMs": 17400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-175",
+      "name": "clip-175",
+      "type": "audio",
+      "startMs": 17500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-176",
+      "name": "clip-176",
+      "type": "audio",
+      "startMs": 17600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-177",
+      "name": "clip-177",
+      "type": "audio",
+      "startMs": 17700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-178",
+      "name": "clip-178",
+      "type": "audio",
+      "startMs": 17800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-179",
+      "name": "clip-179",
+      "type": "audio",
+      "startMs": 17900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-180",
+      "name": "clip-180",
+      "type": "audio",
+      "startMs": 18000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-181",
+      "name": "clip-181",
+      "type": "audio",
+      "startMs": 18100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-182",
+      "name": "clip-182",
+      "type": "audio",
+      "startMs": 18200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-183",
+      "name": "clip-183",
+      "type": "audio",
+      "startMs": 18300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-184",
+      "name": "clip-184",
+      "type": "audio",
+      "startMs": 18400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-185",
+      "name": "clip-185",
+      "type": "audio",
+      "startMs": 18500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-186",
+      "name": "clip-186",
+      "type": "audio",
+      "startMs": 18600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-187",
+      "name": "clip-187",
+      "type": "audio",
+      "startMs": 18700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-188",
+      "name": "clip-188",
+      "type": "audio",
+      "startMs": 18800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-189",
+      "name": "clip-189",
+      "type": "audio",
+      "startMs": 18900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-190",
+      "name": "clip-190",
+      "type": "audio",
+      "startMs": 19000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-191",
+      "name": "clip-191",
+      "type": "audio",
+      "startMs": 19100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-192",
+      "name": "clip-192",
+      "type": "audio",
+      "startMs": 19200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-193",
+      "name": "clip-193",
+      "type": "audio",
+      "startMs": 19300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-194",
+      "name": "clip-194",
+      "type": "audio",
+      "startMs": 19400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-195",
+      "name": "clip-195",
+      "type": "audio",
+      "startMs": 19500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-196",
+      "name": "clip-196",
+      "type": "audio",
+      "startMs": 19600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-197",
+      "name": "clip-197",
+      "type": "audio",
+      "startMs": 19700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-198",
+      "name": "clip-198",
+      "type": "audio",
+      "startMs": 19800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-199",
+      "name": "clip-199",
+      "type": "audio",
+      "startMs": 19900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-200",
+      "name": "clip-200",
+      "type": "audio",
+      "startMs": 20000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-201",
+      "name": "clip-201",
+      "type": "audio",
+      "startMs": 20100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-202",
+      "name": "clip-202",
+      "type": "audio",
+      "startMs": 20200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-203",
+      "name": "clip-203",
+      "type": "audio",
+      "startMs": 20300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-204",
+      "name": "clip-204",
+      "type": "audio",
+      "startMs": 20400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-205",
+      "name": "clip-205",
+      "type": "audio",
+      "startMs": 20500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-206",
+      "name": "clip-206",
+      "type": "audio",
+      "startMs": 20600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-207",
+      "name": "clip-207",
+      "type": "audio",
+      "startMs": 20700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-208",
+      "name": "clip-208",
+      "type": "audio",
+      "startMs": 20800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-209",
+      "name": "clip-209",
+      "type": "audio",
+      "startMs": 20900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-210",
+      "name": "clip-210",
+      "type": "audio",
+      "startMs": 21000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-211",
+      "name": "clip-211",
+      "type": "audio",
+      "startMs": 21100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-212",
+      "name": "clip-212",
+      "type": "audio",
+      "startMs": 21200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-213",
+      "name": "clip-213",
+      "type": "audio",
+      "startMs": 21300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-214",
+      "name": "clip-214",
+      "type": "audio",
+      "startMs": 21400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-215",
+      "name": "clip-215",
+      "type": "audio",
+      "startMs": 21500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-216",
+      "name": "clip-216",
+      "type": "audio",
+      "startMs": 21600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-217",
+      "name": "clip-217",
+      "type": "audio",
+      "startMs": 21700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-218",
+      "name": "clip-218",
+      "type": "audio",
+      "startMs": 21800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-219",
+      "name": "clip-219",
+      "type": "audio",
+      "startMs": 21900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-220",
+      "name": "clip-220",
+      "type": "audio",
+      "startMs": 22000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-221",
+      "name": "clip-221",
+      "type": "audio",
+      "startMs": 22100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-222",
+      "name": "clip-222",
+      "type": "audio",
+      "startMs": 22200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-223",
+      "name": "clip-223",
+      "type": "audio",
+      "startMs": 22300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-224",
+      "name": "clip-224",
+      "type": "audio",
+      "startMs": 22400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-225",
+      "name": "clip-225",
+      "type": "audio",
+      "startMs": 22500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-226",
+      "name": "clip-226",
+      "type": "audio",
+      "startMs": 22600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-227",
+      "name": "clip-227",
+      "type": "audio",
+      "startMs": 22700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-228",
+      "name": "clip-228",
+      "type": "audio",
+      "startMs": 22800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-229",
+      "name": "clip-229",
+      "type": "audio",
+      "startMs": 22900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-230",
+      "name": "clip-230",
+      "type": "audio",
+      "startMs": 23000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-231",
+      "name": "clip-231",
+      "type": "audio",
+      "startMs": 23100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-232",
+      "name": "clip-232",
+      "type": "audio",
+      "startMs": 23200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-233",
+      "name": "clip-233",
+      "type": "audio",
+      "startMs": 23300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-234",
+      "name": "clip-234",
+      "type": "audio",
+      "startMs": 23400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-235",
+      "name": "clip-235",
+      "type": "audio",
+      "startMs": 23500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-236",
+      "name": "clip-236",
+      "type": "audio",
+      "startMs": 23600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-237",
+      "name": "clip-237",
+      "type": "audio",
+      "startMs": 23700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-238",
+      "name": "clip-238",
+      "type": "audio",
+      "startMs": 23800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-239",
+      "name": "clip-239",
+      "type": "audio",
+      "startMs": 23900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-240",
+      "name": "clip-240",
+      "type": "audio",
+      "startMs": 24000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-241",
+      "name": "clip-241",
+      "type": "audio",
+      "startMs": 24100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-242",
+      "name": "clip-242",
+      "type": "audio",
+      "startMs": 24200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-243",
+      "name": "clip-243",
+      "type": "audio",
+      "startMs": 24300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-244",
+      "name": "clip-244",
+      "type": "audio",
+      "startMs": 24400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-245",
+      "name": "clip-245",
+      "type": "audio",
+      "startMs": 24500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-246",
+      "name": "clip-246",
+      "type": "audio",
+      "startMs": 24600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-247",
+      "name": "clip-247",
+      "type": "audio",
+      "startMs": 24700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-248",
+      "name": "clip-248",
+      "type": "audio",
+      "startMs": 24800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-249",
+      "name": "clip-249",
+      "type": "audio",
+      "startMs": 24900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-250",
+      "name": "clip-250",
+      "type": "audio",
+      "startMs": 25000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-251",
+      "name": "clip-251",
+      "type": "audio",
+      "startMs": 25100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-252",
+      "name": "clip-252",
+      "type": "audio",
+      "startMs": 25200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-253",
+      "name": "clip-253",
+      "type": "audio",
+      "startMs": 25300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-254",
+      "name": "clip-254",
+      "type": "audio",
+      "startMs": 25400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-255",
+      "name": "clip-255",
+      "type": "audio",
+      "startMs": 25500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-256",
+      "name": "clip-256",
+      "type": "audio",
+      "startMs": 25600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-257",
+      "name": "clip-257",
+      "type": "audio",
+      "startMs": 25700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-258",
+      "name": "clip-258",
+      "type": "audio",
+      "startMs": 25800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-259",
+      "name": "clip-259",
+      "type": "audio",
+      "startMs": 25900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-260",
+      "name": "clip-260",
+      "type": "audio",
+      "startMs": 26000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-261",
+      "name": "clip-261",
+      "type": "audio",
+      "startMs": 26100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-262",
+      "name": "clip-262",
+      "type": "audio",
+      "startMs": 26200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-263",
+      "name": "clip-263",
+      "type": "audio",
+      "startMs": 26300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-264",
+      "name": "clip-264",
+      "type": "audio",
+      "startMs": 26400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-265",
+      "name": "clip-265",
+      "type": "audio",
+      "startMs": 26500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-266",
+      "name": "clip-266",
+      "type": "audio",
+      "startMs": 26600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-267",
+      "name": "clip-267",
+      "type": "audio",
+      "startMs": 26700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-268",
+      "name": "clip-268",
+      "type": "audio",
+      "startMs": 26800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-269",
+      "name": "clip-269",
+      "type": "audio",
+      "startMs": 26900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-270",
+      "name": "clip-270",
+      "type": "audio",
+      "startMs": 27000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-271",
+      "name": "clip-271",
+      "type": "audio",
+      "startMs": 27100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-272",
+      "name": "clip-272",
+      "type": "audio",
+      "startMs": 27200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-273",
+      "name": "clip-273",
+      "type": "audio",
+      "startMs": 27300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-274",
+      "name": "clip-274",
+      "type": "audio",
+      "startMs": 27400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-275",
+      "name": "clip-275",
+      "type": "audio",
+      "startMs": 27500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-276",
+      "name": "clip-276",
+      "type": "audio",
+      "startMs": 27600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-277",
+      "name": "clip-277",
+      "type": "audio",
+      "startMs": 27700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-278",
+      "name": "clip-278",
+      "type": "audio",
+      "startMs": 27800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-279",
+      "name": "clip-279",
+      "type": "audio",
+      "startMs": 27900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-280",
+      "name": "clip-280",
+      "type": "audio",
+      "startMs": 28000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-281",
+      "name": "clip-281",
+      "type": "audio",
+      "startMs": 28100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-282",
+      "name": "clip-282",
+      "type": "audio",
+      "startMs": 28200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-283",
+      "name": "clip-283",
+      "type": "audio",
+      "startMs": 28300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-284",
+      "name": "clip-284",
+      "type": "audio",
+      "startMs": 28400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-285",
+      "name": "clip-285",
+      "type": "audio",
+      "startMs": 28500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-286",
+      "name": "clip-286",
+      "type": "audio",
+      "startMs": 28600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-287",
+      "name": "clip-287",
+      "type": "audio",
+      "startMs": 28700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-288",
+      "name": "clip-288",
+      "type": "audio",
+      "startMs": 28800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-289",
+      "name": "clip-289",
+      "type": "audio",
+      "startMs": 28900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-290",
+      "name": "clip-290",
+      "type": "audio",
+      "startMs": 29000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-291",
+      "name": "clip-291",
+      "type": "audio",
+      "startMs": 29100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-292",
+      "name": "clip-292",
+      "type": "audio",
+      "startMs": 29200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-293",
+      "name": "clip-293",
+      "type": "audio",
+      "startMs": 29300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-294",
+      "name": "clip-294",
+      "type": "audio",
+      "startMs": 29400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-295",
+      "name": "clip-295",
+      "type": "audio",
+      "startMs": 29500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-296",
+      "name": "clip-296",
+      "type": "audio",
+      "startMs": 29600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-297",
+      "name": "clip-297",
+      "type": "audio",
+      "startMs": 29700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-298",
+      "name": "clip-298",
+      "type": "audio",
+      "startMs": 29800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-299",
+      "name": "clip-299",
+      "type": "audio",
+      "startMs": 29900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-300",
+      "name": "clip-300",
+      "type": "audio",
+      "startMs": 30000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-301",
+      "name": "clip-301",
+      "type": "audio",
+      "startMs": 30100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-302",
+      "name": "clip-302",
+      "type": "audio",
+      "startMs": 30200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-303",
+      "name": "clip-303",
+      "type": "audio",
+      "startMs": 30300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-304",
+      "name": "clip-304",
+      "type": "audio",
+      "startMs": 30400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-305",
+      "name": "clip-305",
+      "type": "audio",
+      "startMs": 30500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-306",
+      "name": "clip-306",
+      "type": "audio",
+      "startMs": 30600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-307",
+      "name": "clip-307",
+      "type": "audio",
+      "startMs": 30700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-308",
+      "name": "clip-308",
+      "type": "audio",
+      "startMs": 30800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-309",
+      "name": "clip-309",
+      "type": "audio",
+      "startMs": 30900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-310",
+      "name": "clip-310",
+      "type": "audio",
+      "startMs": 31000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-311",
+      "name": "clip-311",
+      "type": "audio",
+      "startMs": 31100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-312",
+      "name": "clip-312",
+      "type": "audio",
+      "startMs": 31200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-313",
+      "name": "clip-313",
+      "type": "audio",
+      "startMs": 31300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-314",
+      "name": "clip-314",
+      "type": "audio",
+      "startMs": 31400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-315",
+      "name": "clip-315",
+      "type": "audio",
+      "startMs": 31500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-316",
+      "name": "clip-316",
+      "type": "audio",
+      "startMs": 31600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-317",
+      "name": "clip-317",
+      "type": "audio",
+      "startMs": 31700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-318",
+      "name": "clip-318",
+      "type": "audio",
+      "startMs": 31800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-319",
+      "name": "clip-319",
+      "type": "audio",
+      "startMs": 31900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-320",
+      "name": "clip-320",
+      "type": "audio",
+      "startMs": 32000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-321",
+      "name": "clip-321",
+      "type": "audio",
+      "startMs": 32100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-322",
+      "name": "clip-322",
+      "type": "audio",
+      "startMs": 32200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-323",
+      "name": "clip-323",
+      "type": "audio",
+      "startMs": 32300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-324",
+      "name": "clip-324",
+      "type": "audio",
+      "startMs": 32400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-325",
+      "name": "clip-325",
+      "type": "audio",
+      "startMs": 32500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-326",
+      "name": "clip-326",
+      "type": "audio",
+      "startMs": 32600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-327",
+      "name": "clip-327",
+      "type": "audio",
+      "startMs": 32700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-328",
+      "name": "clip-328",
+      "type": "audio",
+      "startMs": 32800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-329",
+      "name": "clip-329",
+      "type": "audio",
+      "startMs": 32900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-330",
+      "name": "clip-330",
+      "type": "audio",
+      "startMs": 33000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-331",
+      "name": "clip-331",
+      "type": "audio",
+      "startMs": 33100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-332",
+      "name": "clip-332",
+      "type": "audio",
+      "startMs": 33200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-333",
+      "name": "clip-333",
+      "type": "audio",
+      "startMs": 33300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-334",
+      "name": "clip-334",
+      "type": "audio",
+      "startMs": 33400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-335",
+      "name": "clip-335",
+      "type": "audio",
+      "startMs": 33500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-336",
+      "name": "clip-336",
+      "type": "audio",
+      "startMs": 33600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-337",
+      "name": "clip-337",
+      "type": "audio",
+      "startMs": 33700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-338",
+      "name": "clip-338",
+      "type": "audio",
+      "startMs": 33800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-339",
+      "name": "clip-339",
+      "type": "audio",
+      "startMs": 33900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-340",
+      "name": "clip-340",
+      "type": "audio",
+      "startMs": 34000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-341",
+      "name": "clip-341",
+      "type": "audio",
+      "startMs": 34100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-342",
+      "name": "clip-342",
+      "type": "audio",
+      "startMs": 34200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-343",
+      "name": "clip-343",
+      "type": "audio",
+      "startMs": 34300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-344",
+      "name": "clip-344",
+      "type": "audio",
+      "startMs": 34400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-345",
+      "name": "clip-345",
+      "type": "audio",
+      "startMs": 34500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-346",
+      "name": "clip-346",
+      "type": "audio",
+      "startMs": 34600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-347",
+      "name": "clip-347",
+      "type": "audio",
+      "startMs": 34700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-348",
+      "name": "clip-348",
+      "type": "audio",
+      "startMs": 34800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-349",
+      "name": "clip-349",
+      "type": "audio",
+      "startMs": 34900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-350",
+      "name": "clip-350",
+      "type": "audio",
+      "startMs": 35000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-351",
+      "name": "clip-351",
+      "type": "audio",
+      "startMs": 35100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-352",
+      "name": "clip-352",
+      "type": "audio",
+      "startMs": 35200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-353",
+      "name": "clip-353",
+      "type": "audio",
+      "startMs": 35300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-354",
+      "name": "clip-354",
+      "type": "audio",
+      "startMs": 35400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-355",
+      "name": "clip-355",
+      "type": "audio",
+      "startMs": 35500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-356",
+      "name": "clip-356",
+      "type": "audio",
+      "startMs": 35600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-357",
+      "name": "clip-357",
+      "type": "audio",
+      "startMs": 35700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-358",
+      "name": "clip-358",
+      "type": "audio",
+      "startMs": 35800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-359",
+      "name": "clip-359",
+      "type": "audio",
+      "startMs": 35900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-360",
+      "name": "clip-360",
+      "type": "audio",
+      "startMs": 36000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-361",
+      "name": "clip-361",
+      "type": "audio",
+      "startMs": 36100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-362",
+      "name": "clip-362",
+      "type": "audio",
+      "startMs": 36200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-363",
+      "name": "clip-363",
+      "type": "audio",
+      "startMs": 36300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-364",
+      "name": "clip-364",
+      "type": "audio",
+      "startMs": 36400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-365",
+      "name": "clip-365",
+      "type": "audio",
+      "startMs": 36500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-366",
+      "name": "clip-366",
+      "type": "audio",
+      "startMs": 36600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-367",
+      "name": "clip-367",
+      "type": "audio",
+      "startMs": 36700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-368",
+      "name": "clip-368",
+      "type": "audio",
+      "startMs": 36800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-369",
+      "name": "clip-369",
+      "type": "audio",
+      "startMs": 36900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-370",
+      "name": "clip-370",
+      "type": "audio",
+      "startMs": 37000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-371",
+      "name": "clip-371",
+      "type": "audio",
+      "startMs": 37100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-372",
+      "name": "clip-372",
+      "type": "audio",
+      "startMs": 37200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-373",
+      "name": "clip-373",
+      "type": "audio",
+      "startMs": 37300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-374",
+      "name": "clip-374",
+      "type": "audio",
+      "startMs": 37400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-375",
+      "name": "clip-375",
+      "type": "audio",
+      "startMs": 37500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-376",
+      "name": "clip-376",
+      "type": "audio",
+      "startMs": 37600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-377",
+      "name": "clip-377",
+      "type": "audio",
+      "startMs": 37700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-378",
+      "name": "clip-378",
+      "type": "audio",
+      "startMs": 37800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-379",
+      "name": "clip-379",
+      "type": "audio",
+      "startMs": 37900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-380",
+      "name": "clip-380",
+      "type": "audio",
+      "startMs": 38000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-381",
+      "name": "clip-381",
+      "type": "audio",
+      "startMs": 38100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-382",
+      "name": "clip-382",
+      "type": "audio",
+      "startMs": 38200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-383",
+      "name": "clip-383",
+      "type": "audio",
+      "startMs": 38300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-384",
+      "name": "clip-384",
+      "type": "audio",
+      "startMs": 38400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-385",
+      "name": "clip-385",
+      "type": "audio",
+      "startMs": 38500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-386",
+      "name": "clip-386",
+      "type": "audio",
+      "startMs": 38600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-387",
+      "name": "clip-387",
+      "type": "audio",
+      "startMs": 38700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-388",
+      "name": "clip-388",
+      "type": "audio",
+      "startMs": 38800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-389",
+      "name": "clip-389",
+      "type": "audio",
+      "startMs": 38900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-390",
+      "name": "clip-390",
+      "type": "audio",
+      "startMs": 39000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-391",
+      "name": "clip-391",
+      "type": "audio",
+      "startMs": 39100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-392",
+      "name": "clip-392",
+      "type": "audio",
+      "startMs": 39200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-393",
+      "name": "clip-393",
+      "type": "audio",
+      "startMs": 39300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-394",
+      "name": "clip-394",
+      "type": "audio",
+      "startMs": 39400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-395",
+      "name": "clip-395",
+      "type": "audio",
+      "startMs": 39500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-396",
+      "name": "clip-396",
+      "type": "audio",
+      "startMs": 39600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-397",
+      "name": "clip-397",
+      "type": "audio",
+      "startMs": 39700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-398",
+      "name": "clip-398",
+      "type": "audio",
+      "startMs": 39800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-399",
+      "name": "clip-399",
+      "type": "audio",
+      "startMs": 39900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-400",
+      "name": "clip-400",
+      "type": "audio",
+      "startMs": 40000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-401",
+      "name": "clip-401",
+      "type": "audio",
+      "startMs": 40100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-402",
+      "name": "clip-402",
+      "type": "audio",
+      "startMs": 40200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-403",
+      "name": "clip-403",
+      "type": "audio",
+      "startMs": 40300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-404",
+      "name": "clip-404",
+      "type": "audio",
+      "startMs": 40400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-405",
+      "name": "clip-405",
+      "type": "audio",
+      "startMs": 40500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-406",
+      "name": "clip-406",
+      "type": "audio",
+      "startMs": 40600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-407",
+      "name": "clip-407",
+      "type": "audio",
+      "startMs": 40700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-408",
+      "name": "clip-408",
+      "type": "audio",
+      "startMs": 40800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-409",
+      "name": "clip-409",
+      "type": "audio",
+      "startMs": 40900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-410",
+      "name": "clip-410",
+      "type": "audio",
+      "startMs": 41000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-411",
+      "name": "clip-411",
+      "type": "audio",
+      "startMs": 41100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-412",
+      "name": "clip-412",
+      "type": "audio",
+      "startMs": 41200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-413",
+      "name": "clip-413",
+      "type": "audio",
+      "startMs": 41300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-414",
+      "name": "clip-414",
+      "type": "audio",
+      "startMs": 41400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-415",
+      "name": "clip-415",
+      "type": "audio",
+      "startMs": 41500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-416",
+      "name": "clip-416",
+      "type": "audio",
+      "startMs": 41600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-417",
+      "name": "clip-417",
+      "type": "audio",
+      "startMs": 41700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-418",
+      "name": "clip-418",
+      "type": "audio",
+      "startMs": 41800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-419",
+      "name": "clip-419",
+      "type": "audio",
+      "startMs": 41900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-420",
+      "name": "clip-420",
+      "type": "audio",
+      "startMs": 42000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-421",
+      "name": "clip-421",
+      "type": "audio",
+      "startMs": 42100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-422",
+      "name": "clip-422",
+      "type": "audio",
+      "startMs": 42200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-423",
+      "name": "clip-423",
+      "type": "audio",
+      "startMs": 42300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-424",
+      "name": "clip-424",
+      "type": "audio",
+      "startMs": 42400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-425",
+      "name": "clip-425",
+      "type": "audio",
+      "startMs": 42500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-426",
+      "name": "clip-426",
+      "type": "audio",
+      "startMs": 42600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-427",
+      "name": "clip-427",
+      "type": "audio",
+      "startMs": 42700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-428",
+      "name": "clip-428",
+      "type": "audio",
+      "startMs": 42800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-429",
+      "name": "clip-429",
+      "type": "audio",
+      "startMs": 42900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-430",
+      "name": "clip-430",
+      "type": "audio",
+      "startMs": 43000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-431",
+      "name": "clip-431",
+      "type": "audio",
+      "startMs": 43100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-432",
+      "name": "clip-432",
+      "type": "audio",
+      "startMs": 43200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-433",
+      "name": "clip-433",
+      "type": "audio",
+      "startMs": 43300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-434",
+      "name": "clip-434",
+      "type": "audio",
+      "startMs": 43400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-435",
+      "name": "clip-435",
+      "type": "audio",
+      "startMs": 43500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-436",
+      "name": "clip-436",
+      "type": "audio",
+      "startMs": 43600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-437",
+      "name": "clip-437",
+      "type": "audio",
+      "startMs": 43700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-438",
+      "name": "clip-438",
+      "type": "audio",
+      "startMs": 43800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-439",
+      "name": "clip-439",
+      "type": "audio",
+      "startMs": 43900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-440",
+      "name": "clip-440",
+      "type": "audio",
+      "startMs": 44000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-441",
+      "name": "clip-441",
+      "type": "audio",
+      "startMs": 44100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-442",
+      "name": "clip-442",
+      "type": "audio",
+      "startMs": 44200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-443",
+      "name": "clip-443",
+      "type": "audio",
+      "startMs": 44300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-444",
+      "name": "clip-444",
+      "type": "audio",
+      "startMs": 44400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-445",
+      "name": "clip-445",
+      "type": "audio",
+      "startMs": 44500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-446",
+      "name": "clip-446",
+      "type": "audio",
+      "startMs": 44600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-447",
+      "name": "clip-447",
+      "type": "audio",
+      "startMs": 44700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-448",
+      "name": "clip-448",
+      "type": "audio",
+      "startMs": 44800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-449",
+      "name": "clip-449",
+      "type": "audio",
+      "startMs": 44900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-450",
+      "name": "clip-450",
+      "type": "audio",
+      "startMs": 45000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-451",
+      "name": "clip-451",
+      "type": "audio",
+      "startMs": 45100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-452",
+      "name": "clip-452",
+      "type": "audio",
+      "startMs": 45200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-453",
+      "name": "clip-453",
+      "type": "audio",
+      "startMs": 45300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-454",
+      "name": "clip-454",
+      "type": "audio",
+      "startMs": 45400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-455",
+      "name": "clip-455",
+      "type": "audio",
+      "startMs": 45500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-456",
+      "name": "clip-456",
+      "type": "audio",
+      "startMs": 45600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-457",
+      "name": "clip-457",
+      "type": "audio",
+      "startMs": 45700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-458",
+      "name": "clip-458",
+      "type": "audio",
+      "startMs": 45800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-459",
+      "name": "clip-459",
+      "type": "audio",
+      "startMs": 45900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-460",
+      "name": "clip-460",
+      "type": "audio",
+      "startMs": 46000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-461",
+      "name": "clip-461",
+      "type": "audio",
+      "startMs": 46100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-462",
+      "name": "clip-462",
+      "type": "audio",
+      "startMs": 46200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-463",
+      "name": "clip-463",
+      "type": "audio",
+      "startMs": 46300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-464",
+      "name": "clip-464",
+      "type": "audio",
+      "startMs": 46400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-465",
+      "name": "clip-465",
+      "type": "audio",
+      "startMs": 46500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-466",
+      "name": "clip-466",
+      "type": "audio",
+      "startMs": 46600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-467",
+      "name": "clip-467",
+      "type": "audio",
+      "startMs": 46700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-468",
+      "name": "clip-468",
+      "type": "audio",
+      "startMs": 46800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-469",
+      "name": "clip-469",
+      "type": "audio",
+      "startMs": 46900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-470",
+      "name": "clip-470",
+      "type": "audio",
+      "startMs": 47000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-471",
+      "name": "clip-471",
+      "type": "audio",
+      "startMs": 47100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-472",
+      "name": "clip-472",
+      "type": "audio",
+      "startMs": 47200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-473",
+      "name": "clip-473",
+      "type": "audio",
+      "startMs": 47300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-474",
+      "name": "clip-474",
+      "type": "audio",
+      "startMs": 47400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-475",
+      "name": "clip-475",
+      "type": "audio",
+      "startMs": 47500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-476",
+      "name": "clip-476",
+      "type": "audio",
+      "startMs": 47600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-477",
+      "name": "clip-477",
+      "type": "audio",
+      "startMs": 47700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-478",
+      "name": "clip-478",
+      "type": "audio",
+      "startMs": 47800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-479",
+      "name": "clip-479",
+      "type": "audio",
+      "startMs": 47900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-480",
+      "name": "clip-480",
+      "type": "audio",
+      "startMs": 48000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-481",
+      "name": "clip-481",
+      "type": "audio",
+      "startMs": 48100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-482",
+      "name": "clip-482",
+      "type": "audio",
+      "startMs": 48200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-483",
+      "name": "clip-483",
+      "type": "audio",
+      "startMs": 48300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-484",
+      "name": "clip-484",
+      "type": "audio",
+      "startMs": 48400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-485",
+      "name": "clip-485",
+      "type": "audio",
+      "startMs": 48500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-486",
+      "name": "clip-486",
+      "type": "audio",
+      "startMs": 48600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-487",
+      "name": "clip-487",
+      "type": "audio",
+      "startMs": 48700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-488",
+      "name": "clip-488",
+      "type": "audio",
+      "startMs": 48800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-489",
+      "name": "clip-489",
+      "type": "audio",
+      "startMs": 48900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-490",
+      "name": "clip-490",
+      "type": "audio",
+      "startMs": 49000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-491",
+      "name": "clip-491",
+      "type": "audio",
+      "startMs": 49100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-492",
+      "name": "clip-492",
+      "type": "audio",
+      "startMs": 49200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-493",
+      "name": "clip-493",
+      "type": "audio",
+      "startMs": 49300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-494",
+      "name": "clip-494",
+      "type": "audio",
+      "startMs": 49400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-495",
+      "name": "clip-495",
+      "type": "audio",
+      "startMs": 49500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-496",
+      "name": "clip-496",
+      "type": "audio",
+      "startMs": 49600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-497",
+      "name": "clip-497",
+      "type": "audio",
+      "startMs": 49700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-498",
+      "name": "clip-498",
+      "type": "audio",
+      "startMs": 49800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-499",
+      "name": "clip-499",
+      "type": "audio",
+      "startMs": 49900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-500",
+      "name": "clip-500",
+      "type": "audio",
+      "startMs": 50000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-501",
+      "name": "clip-501",
+      "type": "audio",
+      "startMs": 50100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-502",
+      "name": "clip-502",
+      "type": "audio",
+      "startMs": 50200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-503",
+      "name": "clip-503",
+      "type": "audio",
+      "startMs": 50300,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-504",
+      "name": "clip-504",
+      "type": "audio",
+      "startMs": 50400,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-505",
+      "name": "clip-505",
+      "type": "audio",
+      "startMs": 50500,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-506",
+      "name": "clip-506",
+      "type": "audio",
+      "startMs": 50600,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-507",
+      "name": "clip-507",
+      "type": "audio",
+      "startMs": 50700,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-508",
+      "name": "clip-508",
+      "type": "audio",
+      "startMs": 50800,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-509",
+      "name": "clip-509",
+      "type": "audio",
+      "startMs": 50900,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-510",
+      "name": "clip-510",
+      "type": "audio",
+      "startMs": 51000,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-511",
+      "name": "clip-511",
+      "type": "audio",
+      "startMs": 51100,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    },
+    {
+      "id": "clip-512",
+      "name": "clip-512",
+      "type": "audio",
+      "startMs": 51200,
+      "durationMs": 50,
+      "enabled": true,
+      "targetDeviceId": "audio-1",
+      "action": {
+        "type": "audio",
+        "params": {
+          "file": "beep.wav",
+          "volume": 80
+        }
+      }
+    }
+  ]
+}

@@ -50,7 +50,8 @@ const CASES = {
   'label-63': [{ label: 'L'.repeat(63) }, 'OK', true],
   'label-64': [{ label: 'L'.repeat(64) }, 'INVALID_JSON', true],
   'label-emoji': [{ label: '🎃 Jump scare «wow»' }, 'OK', true],
-  'label-backspace': [{ label: 'bad\bname' }, 'INVALID_JSON', true],
+  'label-backspace': [{ label: 'bad\bname' }, 'OK', true], // AUD-L06: \b and \f escapes now decode (was INVALID_JSON)
+  'label-formfeed': [{ label: 'bad\fname' }, 'OK', true], // AUD-L06: same escape fix as backspace
   'label-lone-surrogate': [{ label: 'bad\ud800name' }, 'INVALID_JSON', true],
   'file-47': [{ file: 'a'.repeat(43) + '.wav', pixel: 0 }, 'OK', true],
   'file-48': [{ file: 'a'.repeat(44) + '.wav', pixel: 0 }, 'COMMAND_TOO_LONG', true],
@@ -94,3 +95,11 @@ assert.match(slots.detail, /no free pixel segment slot.*16 slots/);
 const hostile = L.checks(show({ label: '<img src=x onerror=alert(1)>'.repeat(4) }));
 assert.ok(hostile.find((c) => c.title === 'P4 compatibility').detail.includes('<img src=x'), 'detail is plain text for the caller to escape');
 console.log(`PASS: Studio P4 limit checker matches the firmware compiler on ${Object.keys(CASES).length} exported shows.`);
+// AUD-L12: a mosfet clip compiles to at most 2 cues (start command + one
+// end command), so 256 of them fit the 512-cue cap exactly. The old
+// estimate of 3 per clip false-refused this show.
+const mosfetDoc = { schema: 'showduino-production-v2', package: { version: 2 }, project: { id: 'mosfet-boundary', name: 'Mosfet boundary' }, devices: [], clips: [] };
+for (let i = 0; i < 256; i++) mosfetDoc.clips.push({ id: `m${i}`, type: 'mosfet', startMs: i * 100, durationMs: 50, enabled: true, action: { type: 'mosfet', params: { duty: 50, mode: 'hold' } } });
+const mosfetInspect = L.inspect(mosfetDoc);
+assert.strictEqual(mosfetInspect.estimatedCues, 512, 'mosfet estimate is 2 cues per clip');
+assert.ok(!mosfetInspect.problems.some((p) => p.field === 'cues'), '256 mosfet clips fit the 512-cue cap');

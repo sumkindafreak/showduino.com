@@ -41,7 +41,10 @@
   const AUDIO_FILE_MAX = 63 - 'AUDIO:NODE:PLAY:'.length; // 47
 
   // Upper bound of compiled cues per clip, from the shdoCompile* functions.
-  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 3, lamp: 2 });
+  // AUD-L12: mosfet is 2, not 3 — a clip emits its start command plus at
+  // most one end command (OFF, or the fade-to-0). The old 3 was a safe
+  // over-estimate that could false-refuse a show near the 512-cue cap.
+  const CUES_PER_CLIP = Object.freeze({ pixel: 12, audio: 3, mosfet: 2, lamp: 2 });
 
   const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
   function utf8Bytes(text) {
@@ -50,13 +53,14 @@
     return unescape(encodeURIComponent(value)).length;
   }
 
-  // ShdoJson::string accepts only \" \\ \/ \n \r \t escapes. JSON.stringify writes other
-  // control characters and lone surrogates as escapes the P4 cannot read.
+  // ShdoJson::string accepts \" \\ \/ \b \f \n \r \t and \uXXXX escapes
+  // (AUD-L06), so the only text JSON.stringify can write that the P4
+  // cannot read is a lone surrogate.
   function unreadableText(text) {
     const value = String(text);
     for (let i = 0; i < value.length; i += 1) {
       const code = value.charCodeAt(i);
-      if (code < 0x20 && code !== 0x0a && code !== 0x0d && code !== 0x09) return true;
+      if (code < 0x20 && code !== 0x08 && code !== 0x09 && code !== 0x0a && code !== 0x0c && code !== 0x0d) return true;
       if (code >= 0xd800 && code <= 0xdbff) {
         const next = value.charCodeAt(i + 1);
         if (!(next >= 0xdc00 && next <= 0xdfff)) return true;

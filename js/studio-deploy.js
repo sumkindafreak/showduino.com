@@ -150,6 +150,106 @@
     });
   }
 
+  // AUD-H09: lamp effect table, mirroring firmware protocol/showduino_lamp_node.h
+  // (SHOWDUINO_LAMP_FX_TABLE, 29 tokens). IGNITE/STRIKE and EXTINGUISH/OFF are
+  // handled before the table by shdoCompileLamp and are not in it. Aliases
+  // BURNING/STEADY -> STEADY_FLAME and UNSTABLE_FLAME -> UNSTABLE are resolved
+  // by showduino_lamp_fx_from_token().
+  const LAMP_FX_TOKENS = new Set([
+    'CARBIDE_FLAME', 'CARBIDE_FLUTTER', 'MINER_FLAME', 'GAS_LEAK', 'HEADLAMP_BEAM',
+    'OLD_FLAME', 'CAVE_EXPLORER', 'LOW_FUEL', 'CANARY_WARNING', 'FLICKER', 'GLOW',
+    'COLOR_SHIFT', 'STROBE', 'POLICE_STROBE', 'SOLID', 'FADE_IN', 'FADE_OUT',
+    'PULSE', 'BREATHE', 'CANDLE', 'FIRE', 'RANDOM_FLICKER', 'FAULT_FLICKER',
+    'STEADY_FLAME', 'LOW_FLAME', 'UNSTABLE', 'FLARE', 'DYING_FLAME'
+  ]);
+  const LAMP_FX_ALIASES = { BURNING: 'STEADY_FLAME', STEADY: 'STEADY_FLAME', UNSTABLE_FLAME: 'UNSTABLE' };
+
+  // Mirror of firmware shdoEffectToken(): uppercase, space/dash -> '_', other
+  // characters stripped, empty -> 'SOLID'.
+  function lampEffectToken(value) {
+    const token = String(value || 'SOLID').toUpperCase().replace(/[\s-]+/g, '_').replace(/[^A-Z0-9_]/g, '');
+    return token || 'SOLID';
+  }
+
+  function lampNodeIdOk(nodeId) {
+    return /^LAMP-[0-9]{1,4}$/i.test(String(nodeId || ''));
+  }
+
+  // AUD-H09: mirror of firmware shdoCompileLamp(). Emits LAMP:NODE:[<id>:]IGNITE,
+  // :EXTINGUISH or :FX:<TOKEN>:BRI=<0-100>, plus :EXTINGUISH at start+duration
+  // when a duration is set. Brightness mirrors the firmware rescale (values
+  // above 100 are rescaled from the 0-255 range) with fallback 80.
+  // SPD=/INT=/RAND= are NOT emitted: the node parses them but the .shdo
+  // compiler never emits them either (AUD-M34, firmware-side), so Studio
+  // deploy keeps parity with the .shdo path instead of inventing a third
+  // lamp dialect.
+  // AUD-L13: an invalid secondary colour no longer falls back to #101820
+  // silently. The default is still used (it matches the firmware's
+  // shdoHexRgb fallback), but the author is told which value was dropped.
+  function secondaryRgb(value, clip, warnings) {
+    if (value == null || String(value).trim() === '') return [16, 24, 32];
+    const parsed = hexRgb(value, null);
+    if (parsed) return parsed;
+    if (Array.isArray(warnings)) {
+      warnings.push(`${clip.name}: secondary colour "${value}" is not a #RGB or #RRGGBB colour; using the default #101820.`);
+    }
+    return [16, 24, 32];
+  }
+
+  function compileLamp(clip, action, device, commands, errors, warnings) {
+    if (device?.binding?.route !== 'lamp-node') {
+      errors.push(`${clip.name}: target is not bound to the Lamp Node (route lamp-node).`);
+      return;
+    }
+    const nodeId = String(device.binding?.nodeId || '');
+    // AUD-L04 (fixed): mirror the firmware compiler — a present-but-invalid
+    // nodeId is refused, not silently broadcast to every lamp. An empty
+    // nodeId still means broadcast, as before.
+    if (nodeId && !lampNodeIdOk(nodeId)) {
+      errors.push(`${clip.name}: Lamp Node ID "${nodeId}" is not LAMP-<1-4 digits>; refusing the cue instead of broadcasting to all lamps.`);
+      return;
+    }
+    const prefix = lampNodeIdOk(nodeId) ? `LAMP:NODE:${nodeId}:` : 'LAMP:NODE:';
+
+    const effect = lampEffectToken(action.params?.effect);
+    const start = Math.max(0, Math.round(Number(clip.startMs) || 0));
+    const durationMs = Math.max(0, Math.round(Number(clip.durationMs) || 0));
+    if (effect === 'IGNITE' || effect === 'STRIKE') {
+      addCommand(commands, errors, start, `${prefix}IGNITE`, clip.name);
+      if (durationMs > 0) addCommand(commands, errors, start + durationMs, `${prefix}EXTINGUISH`, `${clip.name} stop`);
+      return;
+    }
+    if (effect === 'EXTINGUISH' || effect === 'OFF') {
+      addCommand(commands, errors, start, `${prefix}EXTINGUISH`, clip.name);
+      return;
+    }
+    const fx = LAMP_FX_ALIASES[effect] || effect;
+    if (!LAMP_FX_TOKENS.has(fx)) {
+      errors.push(`${clip.name}: unsupported lamp effect "${action.params?.effect || ''}" (no such effect in the Lamp Node table).`);
+      return;
+    }
+    // Firmware shdoClampU32 semantics: out of range returns the fallback (80),
+    // it does not cap — so a brightness that still exceeds 100 after the
+    // 0-255 rescale becomes 80, not 100.
+    let brightness = Number(action.params?.brightness);
+    if (!Number.isFinite(brightness)) brightness = 80;
+    if (brightness > 100) brightness = Math.floor((brightness * 100 + 127) / 255);
+    brightness = (brightness >= 0 && brightness <= 100) ? Math.round(brightness) : 80;
+    addCommand(commands, errors, start, `${prefix}FX:${fx}:BRI=${brightness}`, clip.name);
+    if (durationMs > 0) addCommand(commands, errors, start + durationMs, `${prefix}EXTINGUISH`, `${clip.name} stop`);
+  }
+
+  // AUD-H21: mirror of the firmware test/log branch of shdoCompile().
+  // A log/test clip is a single INTERNAL cue carrying the clip id and the
+  // authored file (or clip name); it marks a rehearsal checkpoint and
+  // carries no scene state.
+  function compileLog(clip, action, commands, errors) {
+    const kind = String(clip.type || action.type || '').toLowerCase() === 'test' ? 'TEST' : 'LOG';
+    const file = cleanToken(action.params?.file || clip.name || '');
+    const clipId = cleanToken(clip.id || 'clip');
+    addCommand(commands, errors, clip.startMs, `INTERNAL:${kind}:${clipId}:${file}`, clip.name);
+  }
+
   function compileAudio(clip, action, device, commands, errors, warnings, emitEndStop) {
     if (device?.binding?.route !== 'audio-node') {
       errors.push(`${clip.name}: target is not bound to the Specialist Audio Node.`);
@@ -181,9 +281,30 @@
 
     const start = clip.startMs;
     const volume = Math.round(clamp(action.params?.volume, 0, 100, 100));
-    addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
-    addCommand(commands, errors, start, `AUDIO:NODE:${action.params?.loop ? 'LOOP' : 'PLAY'}:${file}`, clip.name);
-    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, 'AUDIO:NODE:STOP', `${clip.name} stop`);
+    const verb = action.params?.loop ? 'LOOP' : 'PLAY';
+    // AUD-H19: mirror the firmware compiler (showduino_shdo.h shdoCompileAudio):
+    // one atomic PLAY/LOOP:<file>:VOL=<n> cue instead of a separate VOLUME cue
+    // followed by a bare PLAY, so a lost VOLUME can no longer leave the clip
+    // playing at the previous clip's volume. If the atomic form would exceed
+    // the 63-char P4 command cap, fall back to the VOLUME+PLAY pair, exactly
+    // as the firmware does (both cues are receipt-tracked on the P4, and a
+    // missing receipt aborts the show rather than playing at the wrong volume).
+    const atomic = `AUDIO:NODE:${verb}:${file}:VOL=${volume}`;
+    if (atomic.length <= TIMELINE_COMMAND_MAX) {
+      addCommand(commands, errors, start, atomic, clip.name);
+    } else {
+      addCommand(commands, errors, start, `AUDIO:NODE:VOLUME:${volume}`, clip.name);
+      addCommand(commands, errors, start, `AUDIO:NODE:${verb}:${file}`, clip.name);
+    }
+    // AUD-L08: a looped clip with no duration has no end cue, so it plays
+    // until the show ends or another clip on the same route stops it.
+    // That is legitimate hold behaviour (§3.2), but it must not surprise
+    // the author — warn at deploy time.
+    if (action.params?.loop && !(clip.durationMs > 0)) {
+      warnings.push(`${clip.name}: looped audio "${file}" has no duration, so it plays until the show ends or another clip stops it.`);
+    }
+    // AUD-H06: per-clip STOP, tagged with the clip's file, matching the firmware.
+    if (emitEndStop && clip.durationMs > 0) addCommand(commands, errors, start + clip.durationMs, `AUDIO:NODE:STOP:${file}`, `${clip.name} stop`);
   }
 
   function compilePixel(clip, action, device, segmentSlot, commands, errors, warnings, resetDuration) {
@@ -223,7 +344,7 @@
     const r = Math.round(clamp(params.r, 0, 255, 0));
     const g = Math.round(clamp(params.g, 0, 255, 255));
     const b = Math.round(clamp(params.b, 0, 255, 200));
-    const [r2, g2, b2] = hexRgb(params.secondary);
+    const [r2, g2, b2] = secondaryRgb(params.secondary, clip, warnings);
     const brightness = Math.round(clamp(params.brightness, 0, 255, 255));
     const speed = Math.round(clamp(params.speed, 1, 100, 50));
     const intensity = Math.round(clamp(params.intensity, 0, 100, 100));
@@ -326,6 +447,13 @@
             addCommand(commands, errors, timeMs, command, clip.name);
           }, errors);
         }
+      } else if (type === 'lamp' || type === 'lighting' || type === 'fx') {
+        // AUD-H09: firmware compiles all three types through shdoCompileLamp.
+        if (!device) errors.push(`${clip.name}: no logical Lamp Node target.`);
+        else compileLamp(clip, action, device, commands, errors, warnings);
+      } else if (type === 'test' || type === 'log') {
+        // AUD-H21: log/test clips are single INTERNAL cues; they need no device.
+        compileLog(clip, action, commands, errors);
       } else if (type === 'trigger') {
         errors.push(`${clip.name}: trigger/sensor runtime is not implemented yet.`);
       } else if (type === 'relay') {
@@ -356,10 +484,31 @@
     };
   }
 
-  // W001: mirror of new_showduino protocol/showduino_web_timeline_upload_policy.h.
+  // W001/AUD-H13: mirror of new_showduino protocol/showduino_web_timeline_upload_policy.h.
   // The Communications S3 and the P4 accept only PIXEL:* and AUDIO:NODE:* cues in a
   // browser timeline upload. Check every command before SHOW:TL:BEGIN is sent so a
   // refused cue can never leave the P4 with a half-uploaded RAM timeline.
+  //
+  // AUD-H13 (website half): Studio now also accepts MOSFET:NODE:, ESTOP:NODE:PIXEL:,
+  // LAMP:NODE: and INTERNAL:LOG:/INTERNAL:TEST: cues, under exactly the same
+  // integrity checks as the pixel path (SHOW:TL:C shape, uint32 time, payload
+  // <= 63 chars, no CR/LF). LAMP and INTERNAL are included because AUD-H21
+  // needs them: every supplied production carries a log clip, and all-nodes
+  // carries lamp clips, so a MOSFET/ESTOP-only widening would still leave no
+  // supplied production RAM-deployable.
+  //
+  // FIRMWARE HALF STILL OPEN: the firmware policy
+  // (protocol/showduino_web_timeline_upload_policy.h payloadFamilyAllowed,
+  // plus WebApiHandler allowedPayloadFamilies) still refuses everything but
+  // PIXEL/AUDIO:NODE, so a real RAM deploy of a MOSFET/ESTOP/lamp/log show
+  // will still be refused by the S3/P4 until that policy is widened to match.
+  // This change makes Studio stop refusing first; it does not by itself make
+  // the hardware accept the upload. See the AUD-H13/H21 report notes.
+  const UPLOAD_PAYLOAD_FAMILIES = [
+    'PIXEL:', 'AUDIO:NODE:', 'MOSFET:NODE:', 'ESTOP:NODE:PIXEL:',
+    'LAMP:NODE:', 'INTERNAL:LOG:', 'INTERNAL:TEST:'
+  ];
+
   function uploadEnvelopeAllowed(command) {
     const cmd = String(command || '');
     if (cmd === 'SHOW:TL:BEGIN' || cmd === 'SHOW:TL:END') return true;
@@ -367,7 +516,7 @@
     if (!match || Number(match[1]) > 0xFFFFFFFF) return false;
     const payload = match[2];
     if (payload.length > TIMELINE_COMMAND_MAX || /[\r\n]/.test(payload)) return false;
-    return payload.startsWith('PIXEL:') || payload.startsWith('AUDIO:NODE:');
+    return UPLOAD_PAYLOAD_FAMILIES.some((family) => payload.startsWith(family));
   }
 
   function uploadPolicyErrors(plan) {
@@ -377,7 +526,52 @@
       const payload = command.replace(/^SHOW:TL:C:\d+:/, '');
       return payload.split(':').slice(0, 2).join(':');
     })));
-    return [`The current Showduino firmware does not accept ${families.join(', ')} cues in a Studio upload (only PIXEL and AUDIO:NODE). Export the .shdo instead; nothing was sent.`];
+    return [`The current Showduino firmware does not accept ${families.join(', ')} cues in a Studio upload (only PIXEL, AUDIO:NODE, MOSFET:NODE, ESTOP:NODE:PIXEL, LAMP:NODE and INTERNAL:LOG/TEST). Export the .shdo instead; nothing was sent.`];
+  }
+
+  // AUD-L01: the P4's legacy TL:END acknowledgement now certifies content,
+  // not just count: ACK:SHOW:TL:END:<n>:<8-hex fingerprint>. The
+  // fingerprint is the same FNV-1a hash the P4 uses for scene starts
+  // (protocol/showduino_scene_recovery.h showduinoSceneFingerprint, also
+  // ShowRuntimeOwner.sceneFingerprint): over (timeMs, command) of every
+  // cue in upload order, starting from 2166136261, with the trailing
+  // multiply per cue. Math.imul keeps the 32-bit wrapping exact.
+  function timelineFingerprint(commands) {
+    let hash = 2166136261 >>> 0;
+    for (const item of commands || []) {
+      const time = Number(item.timeMs || 0) >>> 0;
+      for (let i = 0; i < 4; i++) {
+        hash ^= (time >> (i * 8)) & 255;
+        hash = Math.imul(hash, 16777619) >>> 0;
+      }
+      const command = String(item.command || '');
+      for (let i = 0; i < command.length; i++) {
+        hash ^= command.charCodeAt(i) & 255;
+        hash = Math.imul(hash, 16777619) >>> 0;
+      }
+      hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    return hash >>> 0;
+  }
+
+  // Checks a P4 TL:END reply against the cues Studio sent. Returns
+  // {ok, verified: 'content'|'count-only'} or {ok: false, reason}.
+  // A reply from older firmware has no fingerprint: the count is still
+  // checked, but the caller is told the content was not certified.
+  function verifyTimelineEndReply(replyText, commands) {
+    const text = String(replyText || '');
+    const match = /^ACK:SHOW:TL:END:(\d+)(?::([0-9a-fA-F]{8}))?$/.exec(text);
+    if (!match) return { ok: false, reason: `no timeline acknowledgement in P4 reply (${text || 'empty'})` };
+    const count = Number(match[1]);
+    if (count !== (commands || []).length) {
+      return { ok: false, reason: `P4 loaded ${count} cues, Studio sent ${commands.length}` };
+    }
+    if (!match[2]) return { ok: true, verified: 'count-only' };
+    const expected = timelineFingerprint(commands);
+    if (parseInt(match[2], 16) !== expected) {
+      return { ok: false, reason: `P4 loaded ${count} cues but their content fingerprint ${match[2].toLowerCase()} does not match what Studio sent (${expected.toString(16).padStart(8, '0')})` };
+    }
+    return { ok: true, verified: 'content' };
   }
 
   async function postTimelineCommand(baseUrl, cmd) {
@@ -433,6 +627,18 @@
       replies.push(await postTimelineCommand(target.baseUrl, command));
     }
 
+    // AUD-L01: the P4's END reply certifies the loaded content, not just
+    // the count. Refuse to call the deploy good when the fingerprint
+    // disagrees; an older P4 that only certifies the count is reported
+    // honestly instead of failing the deploy.
+    const endCheck = verifyTimelineEndReply(replies[replies.length - 1]?.replies, plan.commands);
+    if (!endCheck.ok) {
+      throw new Error(`Deploy verification failed: ${endCheck.reason}. The P4's loaded timeline is not the show Studio sent — export the .shdo and load it from SD instead.`);
+    }
+    if (endCheck.verified === 'count-only') {
+      notify('The P4 confirmed the cue count but this firmware does not certify cue content; the loaded timeline was checked by count only.', 'WARN');
+    }
+
     notify(`Loaded on P4 RAM timeline: ${project.project?.name || 'Untitled Show'} (${plan.commands.length} commands)`, 'NET');
     window.dispatchEvent(new CustomEvent('showduino:project-deployed', { detail: { target, replies, project, shdo, plan } }));
     return { deployed: true, target, replies, plan };
@@ -480,6 +686,8 @@
     compileShdoForStage,
     uploadEnvelopeAllowed,
     uploadPolicyErrors,
+    timelineFingerprint,
+    verifyTimelineEndReply,
     getConfiguredTarget: configuredTarget,
     setConfiguredTarget,
     normaliseTarget

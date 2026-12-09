@@ -47,7 +47,7 @@ JavaScript is loaded.
 
 | ✓ | Step | Expected |
 |---|---|---|
-| ☐ | Import a 16-bit 44.1 kHz WAV, a 24-bit WAV and an MP3 | First is marked playable on the Audio Node; the others are marked as won't play |
+| ☐ | Import a 16-bit 44.1 kHz WAV, a 24-bit WAV and an MP3 | First is marked playable on the Audio Node; the 24-bit WAV is marked as won't play (firmware requires 16-bit PCM); the MP3 is refused at authoring — firmware accepts `.mp3` but playback is experimental and not bench-verified |
 | ☐ | Select an audio cue, then press "Use in selected cue" | The cue's file name changes to the imported file |
 | ☐ | Reload the page | The imported sounds are still listed (stored in this browser only) |
 | ☐ | Copy the same WAV onto the Audio Node SD card under `/showduino/audio/`, connect on the local network, open "Sounds on your Showduino" | The file is listed from the device (requires a bench Audio Node) |

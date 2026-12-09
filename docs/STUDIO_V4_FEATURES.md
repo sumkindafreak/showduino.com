@@ -73,6 +73,17 @@ Emergency-white is **not** an effect in this library. It is a locked P4 safety o
 
 Studio v4 writes package version 2 and stamps the current architecture/runtime authority into the project. Compatible older projects are migrated before export, including translating older pixel `count` data into the new segment-length model.
 
+What makes a file valid — the fields the firmware and Studio check before a show is accepted (`studio-package.js` `validateShdo()`; P4 `shdoCompile()` / persist path):
+
+- schema `showduino-production-v2`, package format `showduino-production`, package version `2`;
+- architecture `director-comms-p4-nodes`, runtime authority `esp32-p4-show-engine`, operator `esp32-s3-director`, transport `esp32-s3-comms-controller`, node addressing by logical device ID (never MAC addresses);
+- safety block: runtime authority `esp32-p4-show-engine`, policy `firmware-authoritative`, emergency stops the timeline, overrides all pixels to white, requires manual clear, never auto-resumes, and cannot be disabled by a production;
+- size: at most **48 KiB** of `.shdo` (`SHOWDUINO_SHDO_MAX_BYTES`) for the P4 persist/deploy path;
+- cues: at most **512** compiled cues (`SHOWDUINO_SHDO_MAX_CUES`); each wire command at most **63 characters**;
+- clip types the P4 compiles: audio, pixel, mosfet, lamp / lighting / fx, test, log. Relay and DMX are refused; trigger/sensor runtime is not implemented.
+
+A file that fails any of these is rejected, not partially loaded.
+
 ## Validation
 
 The repository includes `.github/workflows/studio-validate.yml`, which syntax-checks the Studio JavaScript, verifies referenced local assets exist, and checks key current-scope requirements when Studio changes are pushed or reviewed.

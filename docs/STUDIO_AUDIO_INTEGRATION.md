@@ -13,7 +13,7 @@ cannot confirm. Firmware references are to `sumkindafreak/new_showduino`, branch
 | Folder on the SD card | `/showduino/audio/` (a cue may give `scream.wav` or `/showduino/audio/scream.wav`) |
 | Characters | `A–Z a–z 0–9 _ - . /` only. **Spaces are refused.** |
 | Refused sequences | `..`, `\`, `//` |
-| Extension | `.wav` (any case), 16-bit PCM, mono or stereo, 8/16/22.05/32/44.1/48 kHz |
+| Extension | `.wav` (any case), 16-bit PCM, mono or stereo, 8/16/22.05/32/44.1/48 kHz. Studio production authoring requires `.wav`: the firmware also accepts `.mp3` (`showduino_audio_path_check()` + ESP8266Audio decoder), but MP3 playback is experimental and not bench-verified, so Studio refuses MP3 at authoring until it is physically verified. |
 | Longest name the firmware accepts | 62 characters (79-character path limit minus `/showduino/audio/`) |
 | Longest name in a timeline cue | 47 characters (`AUDIO:NODE:PLAY:<file>` must fit 63) |
 
@@ -50,7 +50,7 @@ them. No firmware was changed in W004.
 
 | # | Gap | Evidence | Effect today |
 |---|---|---|---|
-| A1 | No firmware serves `/audio/list`, `/audio/upload` or `/audio/play`, which `js/api.js` calls | `git grep` over `firmware/` on `main` finds no such routes | **Sounds on your Showduino** reports that the firmware does not give Studio a file list. The legacy upload buttons (`js/audio_browser.js`, `app.js` `uploadAudio`) fail with HTTP 404 and say "Upload failed"; they never report success. **No cue can show On Audio Node with current firmware.** |
+| A1 | No firmware serves `/audio/list`, `/audio/upload` or `/audio/play`, which `js/api.js` calls | Repo-wide grep over the whole firmware tree (Dec 2026) finds no such route — the only match is `web/studio-v4-overlay/overlay-differences.md`, which records that these website routes do not exist on the S3 | **Sounds on your Showduino** reports that the firmware does not give Studio a file list. The legacy upload buttons (`js/audio_browser.js`, `app.js` `uploadAudio`) fail with HTTP 404 and say "Upload failed"; they never report success. **No cue can show On Audio Node with current firmware.** |
 | A2 | The Audio Node's own `GET /api/library` returns `{"files":[...]}`, but it is on the Audio Node's address, not the Comms S3 that Studio talks to | `AudioWeb.cpp` `handleLibrary` | Studio could read it only if it knew the Audio Node address and that page allowed cross-origin requests. Not implemented. |
 | A3 | The P4 receives `AUDIO:INVENTORY:` pages from the Audio Node and forwards them to the Director, but neither the P4 nor the S3 exposes them over HTTP | `AudioNodeLink.cpp`, S3 `ProtocolBridge.cpp` | A single S3 endpoint returning the last inventory (for example `GET /api/audio/inventory`) would let Studio confirm files. This needs a firmware change and bench testing. |
 | A4 | The inventory lists at most 48 files and cuts names to 39 characters (`char names[][40]`). It only scans the card root and `ambience/`, `effects/`, `dialogue/`, `music/`, `stingers/`, `test/` | `AudioStorage.cpp` `collectDir` | Such files still play, but they can never be confirmed. Studio warns about long names and other folders. |

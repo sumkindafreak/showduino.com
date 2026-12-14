@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pages = ['index.html','system.html','studio.html','hauntsync.html','community.html','profile.html','creators.html','creator.html','welcome.html','account.html',
+const pages = ['index.html','system.html','studio.html','hauntsync.html','my-devices.html','community.html','profile.html','creators.html','creator.html','welcome.html','account.html',
   'tools.html','aboutme.html','docs.html','support.html','privacy.html','terms.html',
   'feed.html','admin.html','guidelines.html','404.html'];
 const content = (p) => readFileSync(path.join(root, p), 'utf8');
@@ -33,7 +33,7 @@ for (const page of pages) {
   for (const tag of tags) {
     const file = /\b(?:src|href)=["']([^"']+)["']/i.exec(tag);
     if (!file) continue;
-    if (/^<link/i.test(tag) && !/\brel=["']stylesheet["']/i.test(tag)) continue;
+    if (/^<link/i.test(tag) && !/\brel=["'](?:stylesheet|icon)["']/i.test(tag)) continue;
     const target = localAsset(file[1]);
     if (!target) continue;
     assert.ok(existsSync(path.join(root, target)), `Broken asset on ${page}: ${file[1]}`);

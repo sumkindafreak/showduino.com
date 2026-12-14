@@ -180,7 +180,7 @@ jobs:
               parsed = urlparse(ref)
               if parsed.scheme or ref.startswith('//') or ref.startswith('#'):
                   continue
-              path = ref.split('?', 1)[0].split('#', 1)[0]
+              path = ref.split('?', 1)[0].split('#', 1)[0].lstrip('/')
               if path and not (root / path).exists():
                   missing.append(path)
 

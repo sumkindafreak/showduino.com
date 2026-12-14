@@ -7,8 +7,13 @@
 </head><body>
 <header class="site-header"><a class="site-brand" href="index.html"><span class="brand-show">SHOW</span><span class="brand-duino">DUINO</span></a><nav class="site-nav" aria-label="Device navigation"><a href="hauntsync.html">HauntSync</a><a href="studio.html">Studio</a><a href="account.html">Account</a></nav></header>
 <main id="main" class="section">
-<div class="section-heading"><p class="eyebrow">HauntSync · development preview</p><h1>My Devices</h1><p>Account hardware inventory. Physical pairing and live telemetry are not yet enabled.</p></div>
-<section class="card"><h2>System connectivity</h2><p>Emergency state: unavailable. Emergency activation and clearance are local only. No remote commands are enabled in this preview.</p><p id="device-status" role="status" aria-live="polite">Checking account…</p><button id="refresh-devices" class="btn secondary" type="button">Refresh inventory</button><a class="btn secondary" href="account.html">Sign in / manage account</a></section>
+<div class="section-heading"><p class="eyebrow">HauntSync · development preview</p><h1>My Devices</h1><p>Pair and monitor account-owned systems. Development candidate — requires the verified cloud service and compatible Comms firmware.</p></div>
+<section class="card"><h2>System connectivity</h2><p>Emergency state is not reported by this protocol. Emergency activation and clearance are local only. No remote commands are enabled.</p><p id="device-status" role="status" aria-live="polite">Checking account…</p><button id="refresh-devices" class="btn secondary" type="button">Refresh inventory</button><a class="btn secondary" href="account.html">Sign in / manage account</a></section>
+<section class="card"><h2>Pair a system</h2><p>Generate a five-minute invitation and enter it through the physical Comms USB commissioning console. Treat the invitation like a password.</p>
+<form id="pair-form"><label for="pair-name">System name</label><input id="pair-name" class="form-control" type="text" maxlength="60" required><button id="pair-submit" class="btn" type="submit" disabled>Generate pairing invitation</button></form>
+<p id="pair-status" role="status" aria-live="polite"></p><div id="pair-result" hidden><label for="pair-code">Pairing invitation</label><input id="pair-code" class="form-control" type="text" readonly autocomplete="off" spellcheck="false"><button id="pair-copy" type="button" class="btn secondary">Copy invitation</button><button id="pair-hide" type="button" class="btn secondary">Hide invitation</button></div>
+</section>
+<section class="card"><h2>Paired systems</h2><p>Heartbeat freshness uses your browser clock. P4 and Director indicators describe observed links only, not show or safety readiness.</p><div id="paired-systems" class="grid three"></div></section>
 <section class="card"><h2>Account inventory</h2><p>Inventory records are not proof of ownership of physical hardware or connectivity.</p><div id="account-devices" class="grid three"></div></section>
 </main>
 <script src="config/runtime-config.js"></script>

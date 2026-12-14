@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>My Devices | HauntSync</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
+<link rel="stylesheet" href="css/site-tokens.css"><link rel="stylesheet" href="css/site-pages.css"><link rel="stylesheet" href="css/showduino-stage-theme.css">
+</head><body>
+<header class="site-header"><a class="site-brand" href="index.html"><span class="brand-show">SHOW</span><span class="brand-duino">DUINO</span></a><nav class="site-nav" aria-label="Device navigation"><a href="hauntsync.html">HauntSync</a><a href="studio.html">Studio</a><a href="account.html">Account</a></nav></header>
+<main id="main" class="section">
+<div class="section-heading"><p class="eyebrow">HauntSync · development preview</p><h1>My Devices</h1><p>Account hardware inventory. Physical pairing and live telemetry are not yet enabled.</p></div>
+<section class="card"><h2>System connectivity</h2><p>Emergency state: unavailable. Emergency activation and clearance are local only. No remote commands are enabled in this preview.</p><p id="device-status" role="status" aria-live="polite">Checking account…</p><button id="refresh-devices" class="btn secondary" type="button">Refresh inventory</button><a class="btn secondary" href="account.html">Sign in / manage account</a></section>
+<section class="card"><h2>Account inventory</h2><p>Inventory records are not proof of ownership of physical hardware or connectivity.</p><div id="account-devices" class="grid three"></div></section>
+</main>
+<script src="config/runtime-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.js" integrity="sha384-faMlYZUtkJj+Sh6Bmu/L0GzPcraRWN6CW+9RH3GUrK/Z0WS9tgaNNt0tHiLxsbdb" crossorigin="anonymous"></script>
+<script src="js/cloud/supabase-service.js"></script><script src="js/hauntsync-device-manager.js"></script>
+</body></html>

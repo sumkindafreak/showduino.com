@@ -5,8 +5,9 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
 <link rel="stylesheet" href="css/site-tokens.css"><link rel="stylesheet" href="css/site-pages.css"><link rel="stylesheet" href="css/showduino-stage-theme.css">
 </head><body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header class="site-header"><a class="site-brand" href="index.html"><span class="brand-show">SHOW</span><span class="brand-duino">DUINO</span></a><nav class="site-nav" aria-label="Device navigation"><a href="hauntsync.html">HauntSync</a><a href="studio.html">Studio</a><a href="account.html">Account</a></nav></header>
-<main id="main" class="section">
+<main id="main" class="section" tabindex="-1">
 <div class="section-heading"><p class="eyebrow">HauntSync · development preview</p><h1>My Devices</h1><p>Pair and monitor account-owned systems. Development candidate — requires the verified cloud service and compatible Comms firmware.</p></div>
 <section class="card"><h2>System connectivity</h2><p>Emergency state is not reported by this protocol. Emergency activation and clearance are local only. No remote commands are enabled.</p><p id="device-status" role="status" aria-live="polite">Checking account…</p><button id="refresh-devices" class="btn secondary" type="button">Refresh inventory</button><a class="btn secondary" href="account.html">Sign in / manage account</a></section>
 <section class="card"><h2>Pair a system</h2><p>Generate a five-minute invitation and enter it through the physical Comms USB commissioning console. Treat the invitation like a password.</p>

@@ -1,0 +1,9 @@
+# Global device manager — pairing protocol v1 (candidate)
+No production migration or function deployment has occurred. The SQL lives in candidates until isolated tests, migration generation and security review pass. The endpoint is POST /functions/v1/hauntsync-device, JSON version:1. No cloud command endpoint exists.
+
+- issue: authenticated owner sends name; returns a 32-byte random lowercase hex code, valid five minutes. Enter it through physical USB provisioning on Comms (not a remote WebUI). This proves possession of the invitation and local provisioning path, not hardware attestation.
+- pair: Comms sends code and an independently generated 32-byte lowercase hex credential; returns system_id. Persist credential before first submission. Retrying the same ticket and credential before expiry is idempotent. Never print or log device credentials.
+- heartbeat: Comms sends system_id, credential, firmware, p4_link, director_link. Server stamps last_seen_at. These are observed communication links, not authoritative runtime or emergency state. Suggested interval 15 seconds; stale after 45 seconds.
+- revoke: authenticated owner sends system_id. Credential is deleted and cannot send further heartbeats.
+- All calls require HTTPS with certificate verification; hardware must use a public project key, never server credentials. Edge environment requires HAUNTSYNC_PUBLISHABLE_KEY and HAUNTSYNC_SERVER_KEY. Human JWT is validated against Auth; device actions use a separate credential. Deploy only after verifying platform auth configuration (per-function gateway JWT verification off, handler auth on), abuse/rate limits, storage encryption, account deletion integration and TLS trust chain. Owner-only in v1; delegated roles later.
+- Browser users have SELECT only on their own systems. No direct credential/ticket access or telemetry write. Service-role-only RPCs are SECURITY INVOKER. The function never accepts raw commands or emergency actions.
